@@ -65,7 +65,10 @@
     }
 
     body.web-shell {
-      background: var(--background);
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 60%),
+        radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--chart-6) 8%, transparent), transparent 40%),
+        var(--background);
       min-height: 100%;
       padding: 24px 16px 48px;
     }

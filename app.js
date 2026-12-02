@@ -590,31 +590,76 @@
     document.getElementById('close-buzz')?.addEventListener('click', () => { state.activeBuzzword = null; renderBuzzwordBanner(); });
   }
 
-  // ===== CONSTELLATION GRAPHIC VIEW (Concentric Orbital Architecture) =====
+  // Shared futuristic HUD telemetry frame + subtle holo grid for all Constellation zoom levels
+  function renderHoloHud(svg, W, H, levelTag, focusText, bottomHint) {
+    const hudG = el('g', { 'pointer-events': 'none' }, svg);
+
+    // Subtle precision crosshairs & corner micro-ticks
+    el('line', { x1: 14, y1: 30, x2: 112, y2: 30, stroke: 'var(--primary, #6366f1)', 'stroke-opacity': 0.25, 'stroke-width': 1 }, hudG);
+    el('line', { x1: W - 14, y1: 30, x2: W - 120, y2: 30, stroke: 'var(--primary, #6366f1)', 'stroke-opacity': 0.25, 'stroke-width': 1 }, hudG);
+
+    const tl = el('text', { x: 16, y: 22, class: 'hud-mono' }, hudG);
+    tl.textContent = `GROUNDWORK // ${levelTag}`;
+
+    const tr = el('text', { x: W - 16, y: 22, 'text-anchor': 'end', class: 'hud-mono' }, hudG);
+    tr.textContent = focusText;
+
+    const bl = el('text', { x: 16, y: H - 10, class: 'hud-mono', opacity: 0.72 }, hudG);
+    bl.textContent = bottomHint;
+
+    const br = el('text', { x: W - 26, y: H - 10, 'text-anchor': 'end', class: 'hud-mono', opacity: 0.8 }, hudG);
+    br.textContent = `${DATA.services.length} MODULES LIVE`;
+    const beacon = el('circle', { cx: W - 16, cy: H - 13, r: 3, class: 'hud-beacon' }, hudG);
+    beacon.style.fill = 'var(--success, #22c55e)';
+  }
+
+  // Spinning target-lock reticle around the selected orb!
+  function addTargetReticle(parent, x, y, r, color) {
+    const g = el('g', {}, parent);
+    const ring = el('circle', {
+      cx: x, cy: y, r: r + 6.5,
+      fill: 'none', 'stroke-width': 1.4, 'stroke-dasharray': '6 4', 'stroke-opacity': 0.85
+    }, g);
+    ring.style.stroke = color;
+    el('animateTransform', {
+      attributeName: 'transform', type: 'rotate',
+      from: `0 ${x} ${y}`, to: `360 ${x} ${y}`,
+      dur: '10s', repeatCount: 'indefinite'
+    }, ring);
+  }
+
+  // ===== CONSTELLATION GRAPHIC VIEW (Futuristic Orbital HUD) =====
   function renderConstellationSvg(svg) {
     const visiblePillars = getVisiblePillars();
     const maxRows = getVisibleRows();
-    const W = 700, H = 460;
-    const cx = 350, cy = 230;
+    const W = 700, H = 468;
+    const cx = 350, cy = 236;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.style.width = '100%';
     svg.style.minWidth = '560px';
-    svg.style.height = '452px';
+    svg.style.height = '468px';
     svg.innerHTML = '';
 
-    // Defs: luminous glow filter + subtle center radial aura
     const defs = el('defs', {}, svg);
-    const glowF = el('filter', { id: 'orb-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
-    el('feGaussianBlur', { stdDeviation: '3.2', result: 'blur' }, glowF);
+    const glowF = el('filter', { id: 'orb-glow', x: '-70%', y: '-70%', width: '240%', height: '240%' }, defs);
+    el('feGaussianBlur', { stdDeviation: '3.6', result: 'blur' }, glowF);
     const merge = el('feMerge', {}, glowF);
     el('feMergeNode', { in: 'blur' }, merge);
     el('feMergeNode', { in: 'SourceGraphic' }, merge);
 
     const coreGrad = el('radialGradient', { id: 'core-aura', cx: '50%', cy: '50%', r: '50%' }, defs);
-    const s1 = el('stop', { offset: '0%', 'stop-opacity': '0.28' }, coreGrad);
+    const s1 = el('stop', { offset: '0%', 'stop-opacity': '0.34' }, coreGrad);
     s1.style.stopColor = 'var(--primary, #6366f1)';
+    const s1b = el('stop', { offset: '55%', 'stop-opacity': '0.1' }, coreGrad);
+    s1b.style.stopColor = 'var(--chart-6, #2dd4bf)';
     const s2 = el('stop', { offset: '100%', 'stop-opacity': '0' }, coreGrad);
     s2.style.stopColor = 'var(--primary, #6366f1)';
+
+    const scanGrad = el('linearGradient', { id: 'radar-sweep', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs);
+    const sc1 = el('stop', { offset: '0%', 'stop-opacity': '0.16' }, scanGrad);
+    sc1.style.stopColor = 'var(--primary, #6366f1)';
+    const sc2 = el('stop', { offset: '100%', 'stop-opacity': '0' }, scanGrad);
+    sc2.style.stopColor = 'var(--chart-6, #2dd4bf)';
 
     const bgG = el('g', {}, svg);
     const edgesG = el('g', {}, svg);
@@ -622,76 +667,108 @@
     const nodesG = el('g', {}, svg);
     const labelsG = el('g', {}, svg);
 
-    // Subtle background starfield dots for depth (deterministic, no jitter)
-    for (let i = 0; i < 34; i++) {
+    // Subtle deep-space starfield + fine coordinate crosshairs
+    el('line', { x1: cx, y1: 34, x2: cx, y2: H - 24, stroke: 'var(--border, rgba(128,128,128,0.14))', 'stroke-width': 0.75, 'stroke-dasharray': '2 6' }, bgG);
+    el('line', { x1: 24, y1: cy, x2: W - 24, y2: cy, stroke: 'var(--border, rgba(128,128,128,0.14))', 'stroke-width': 0.75, 'stroke-dasharray': '2 6' }, bgG);
+
+    for (let i = 0; i < 42; i++) {
       const sx = ((i * 197 + 43) % 676) + 12;
-      const sy = ((i * 131 + 29) % 436) + 12;
-      const d = Math.hypot((sx - cx) / 1.3, sy - cy);
-      if (d < 42) continue;
+      const sy = ((i * 131 + 37) % 416) + 28;
+      if (Math.hypot((sx - cx) / 1.3, sy - cy) < 44) continue;
       el('circle', {
-        cx: sx, cy: sy, r: (i % 3 === 0 ? 1.2 : 0.75),
-        fill: 'var(--muted-foreground, #9ca3af)',
-        opacity: (0.12 + (i % 4) * 0.05).toFixed(2)
+        cx: sx, cy: sy, r: (i % 4 === 0 ? 1.35 : 0.75),
+        fill: i % 5 === 0 ? 'var(--primary, #6366f1)' : 'var(--muted-foreground, #9ca3af)',
+        opacity: (0.14 + (i % 4) * 0.06).toFixed(2)
       }, bgG);
     }
 
-    // Center ambient halo
-    el('circle', { cx, cy, r: 92, fill: 'url(#core-aura)' }, bgG);
+    // Center ambient plasma halo
+    el('circle', { cx, cy, r: 108, fill: 'url(#core-aura)' }, bgG);
 
-    // Elliptical ring radii (expands smoothly in 2-row Beginner Calm mode!)
+    // Rotating translucent radar scan beam
+    const sweepG = el('g', { opacity: '0.55' }, bgG);
+    el('path', {
+      d: `M ${cx} ${cy} L ${cx + 225} ${cy - 45} A 232 174 0 0 1 ${cx + 195} ${cy + 78} Z`,
+      fill: 'url(#radar-sweep)'
+    }, sweepG);
+    el('animateTransform', {
+      attributeName: 'transform', type: 'rotate',
+      from: `0 ${cx} ${cy}`, to: `360 ${cx} ${cy}`,
+      dur: '18s', repeatCount: 'indefinite'
+    }, sweepG);
+
+    // Outer tactical degree ticks (36 precision ticks around orbital perimeter)
+    const tickRx = 248, tickRy = 186;
+    for (let i = 0; i < 36; i++) {
+      const a = (i * 10 * Math.PI) / 180;
+      const len = i % 3 === 0 ? 6 : 3;
+      const x1 = cx + Math.cos(a) * tickRx;
+      const y1 = cy + Math.sin(a) * tickRy;
+      const x2 = cx + Math.cos(a) * (tickRx + len);
+      const y2 = cy + Math.sin(a) * (tickRy + len * 0.8);
+      el('line', {
+        x1, y1, x2, y2,
+        stroke: 'var(--primary, #6366f1)',
+        'stroke-opacity': i % 3 === 0 ? 0.36 : 0.16,
+        'stroke-width': i % 3 === 0 ? 1.2 : 0.8
+      }, bgG);
+    }
+
+    // Counter-rotating dashed holographic scanner rings
+    const outerScan = el('ellipse', {
+      cx, cy, rx: 244, ry: 183, fill: 'none',
+      stroke: 'var(--primary, #6366f1)', 'stroke-opacity': 0.22,
+      'stroke-width': 1, 'stroke-dasharray': '14 8 3 8'
+    }, bgG);
+    el('animateTransform', { attributeName: 'transform', type: 'rotate', from: `0 ${cx} ${cy}`, to: `360 ${cx} ${cy}`, dur: '120s', repeatCount: 'indefinite' }, outerScan);
+
+    const innerScan = el('circle', {
+      cx, cy, r: 44, fill: 'none',
+      stroke: 'var(--chart-6, #2dd4bf)', 'stroke-opacity': 0.34,
+      'stroke-width': 1, 'stroke-dasharray': '4 6'
+    }, bgG);
+    el('animateTransform', { attributeName: 'transform', type: 'rotate', from: `360 ${cx} ${cy}`, to: `0 ${cx} ${cy}`, dur: '42s', repeatCount: 'indefinite' }, innerScan);
+
     const ringSpec = maxRows === 2
       ? [
-          { rx: 112, ry: 84, label: '1 · CODE BASICS' },
-          { rx: 206, ry: 154, label: '2 · APP MECHANICS' }
+          { rx: 112, ry: 84, label: 'ALT-01 · BASICS' },
+          { rx: 204, ry: 152, label: 'ALT-02 · APP' }
         ]
       : [
-          { rx: 72, ry: 54, label: '1 · BASICS' },
-          { rx: 126, ry: 95, label: '2 · APP' },
-          { rx: 180, ry: 136, label: '3 · SYSTEMS' },
-          { rx: 232, ry: 174, label: '4 · SERVICES' }
+          { rx: 72, ry: 54, label: 'ALT-01 · BASICS' },
+          { rx: 126, ry: 95, label: 'ALT-02 · APP' },
+          { rx: 180, ry: 136, label: 'ALT-03 · SYSTEMS' },
+          { rx: 232, ry: 174, label: 'ALT-04 · SERVICES' }
         ];
 
-    const rimRx = maxRows === 2 ? 270 : 286;
-    const rimRy = maxRows === 2 ? 196 : 210;
+    const rimRx = maxRows === 2 ? 270 : 288;
+    const rimRy = maxRows === 2 ? 196 : 208;
 
-    // Draw concentric orbital rings + crisp ring captions along top-center
     ringSpec.forEach((ring, idx) => {
       el('ellipse', {
         cx, cy, rx: ring.rx, ry: ring.ry,
         fill: 'none',
-        stroke: 'var(--border, rgba(128,128,128,0.22))',
-        'stroke-width': idx === 0 ? 1.2 : 1,
+        stroke: 'var(--border, rgba(128,128,128,0.26))',
+        'stroke-width': idx === 0 ? 1.2 : 0.95,
         'stroke-dasharray': idx % 2 === 1 ? '3 5' : 'none',
-        opacity: 0.7
+        opacity: 0.78
       }, bgG);
 
-      const rl = el('text', {
-        x: cx, y: cy - ring.ry - 4,
-        'text-anchor': 'middle',
-        class: 'const-ring-lbl'
-      }, bgG);
+      const rl = el('text', { x: cx, y: cy - ring.ry - 4, 'text-anchor': 'middle', class: 'const-ring-lbl' }, bgG);
       rl.textContent = ring.label;
     });
 
-    // Compute pillar angles (tilted so no pillar collides with top-center ring labels!)
     const nPillars = visiblePillars.length;
     const stepDeg = 360 / nPillars;
     const startDeg = -90 + stepDeg / 2;
     const pillarAngle = new Map();
-    visiblePillars.forEach((p, i) => {
-      const deg = startDeg + i * stepDeg;
-      pillarAngle.set(p.id, (deg * Math.PI) / 180);
-    });
+    visiblePillars.forEach((p, i) => pillarAngle.set(p.id, ((startDeg + i * stepDeg) * Math.PI) / 180));
 
     function orbPos(node) {
       const ang = pillarAngle.get(node.thread);
       const ring = ringSpec[node.row];
       if (ang === undefined || !ring) return null;
-      return {
-        x: cx + Math.cos(ang) * ring.rx,
-        y: cy + Math.sin(ang) * ring.ry,
-        ang
-      };
+      return { x: cx + Math.cos(ang) * ring.rx, y: cy + Math.sin(ang) * ring.ry, ang };
     }
 
     const isStory = state.mode === 'story';
@@ -703,22 +780,22 @@
     const focusNode = isStory ? NODE_MAP.get(activeStoryStep.nodeId) : NODE_MAP.get(state.hoveredId || state.selectedId);
     const activeThreadId = focusNode ? focusNode.thread : null;
 
-    // Subtle radial wedge highlight for the active pillar
+    // Glowing sector highlight for active pillar
     if (!isStory && activeThreadId && pillarAngle.has(activeThreadId)) {
       const a = pillarAngle.get(activeThreadId);
       const half = (stepDeg * Math.PI) / 360;
-      const x1 = cx + Math.cos(a - half) * (rimRx - 14);
+      const x1 = cx + Math.cos(a - half) * (rimRx - 16);
       const y1 = cy + Math.sin(a - half) * (rimRy - 14);
-      const x2 = cx + Math.cos(a + half) * (rimRx - 14);
+      const x2 = cx + Math.cos(a + half) * (rimRx - 16);
       const y2 = cy + Math.sin(a + half) * (rimRy - 14);
       const wedge = el('path', {
-        d: `M ${cx} ${cy} L ${x1} ${y1} A ${rimRx - 14} ${rimRy - 14} 0 0 1 ${x2} ${y2} Z`,
-        opacity: '0.07'
+        d: `M ${cx} ${cy} L ${x1} ${y1} A ${rimRx - 16} ${rimRy - 14} 0 0 1 ${x2} ${y2} Z`,
+        opacity: '0.095'
       }, bgG);
       wedge.style.fill = THREAD_MAP.get(activeThreadId)?.color || 'var(--primary)';
     }
 
-    // Draw radial pillar rays from core outward
+    // Radial pillar conduits + dual staggered plasma pulses
     visiblePillars.forEach(p => {
       const ang = pillarAngle.get(p.id);
       const outer = ringSpec[ringSpec.length - 1];
@@ -732,20 +809,21 @@
         id: rayId,
         d: `M ${cx} ${cy} L ${ex} ${ey}`,
         fill: 'none',
-        'stroke-width': isLit ? 2.1 : 1.1,
-        'stroke-opacity': isStory ? 0.14 : (isLit ? 0.85 : (dimmed ? 0.08 : 0.25))
+        'stroke-width': isLit ? 2.4 : 1.1,
+        'stroke-opacity': isStory ? 0.14 : (isLit ? 0.92 : (dimmed ? 0.08 : 0.28)),
+        filter: isLit ? 'url(#orb-glow)' : ''
       }, edgesG);
       ray.style.stroke = isLit ? p.color : 'var(--border, rgba(128,128,128,0.4))';
 
-      // Flowing energy pulse along active pillar ray!
       if (isLit) {
-        const pulse = el('circle', { r: 2.8, filter: 'url(#orb-glow)' }, animG);
-        pulse.style.fill = p.color;
-        const m = el('animateMotion', { dur: '2.8s', repeatCount: 'indefinite' }, pulse);
-        el('mpath', { href: `#${rayId}` }, m);
+        [0, 1.35].forEach(delay => {
+          const pulse = el('circle', { r: 2.9, filter: 'url(#orb-glow)' }, animG);
+          pulse.style.fill = p.color;
+          const m = el('animateMotion', { dur: '2.7s', begin: `${delay}s`, repeatCount: 'indefinite' }, pulse);
+          el('mpath', { href: `#${rayId}` }, m);
+        });
       }
 
-      // Outer Pillar Rim Label
       const lx = cx + Math.cos(ang) * rimRx;
       const ly = cy + Math.sin(ang) * rimRy;
       const cosA = Math.cos(ang);
@@ -754,23 +832,22 @@
 
       const pl = el('text', {
         x: lx + offsetX,
-        y: ly + 4,
+        y: Math.max(42, Math.min(H - 22, ly + 4)),
         'text-anchor': anchor,
         class: 'const-pillar-lbl',
-        opacity: isStory ? 0.55 : (dimmed ? 0.28 : (isLit ? 1 : 0.82))
+        opacity: isStory ? 0.55 : (dimmed ? 0.28 : (isLit ? 1 : 0.86)),
+        filter: isLit ? 'url(#orb-glow)' : ''
       }, labelsG);
       pl.style.fill = p.color;
       pl.textContent = p.name;
       pl.addEventListener('click', () => {
         const first = DATA.nodes.find(n => n.thread === p.id && n.row === 0);
-        if (first) {
-          state.zoomLevel = 'pillar';
-          selectNode(first.id, null, false);
-        }
+        if (first) { state.zoomLevel = 'pillar'; selectNode(first.id, null, false); }
       });
     });
 
-    // Cross-pillar synergy curved arcs
+    // Cross-pillar plasma synergy arcs
+    let synIdx = 0;
     DATA.edges.forEach(([aId, bId]) => {
       const a = NODE_MAP.get(aId), b = NODE_MAP.get(bId);
       if (!a || !b || a.thread === b.thread || a.row >= maxRows || b.row >= maxRows) return;
@@ -779,18 +856,29 @@
       const mx = (pa.x + pb.x) * 0.42 + cx * 0.16;
       const my = (pa.y + pb.y) * 0.42 + cy * 0.16;
       const touchesFocus = !isStory && focusNode && (a.id === focusNode.id || b.id === focusNode.id);
+      const sArcId = `syn-arc-${synIdx++}`;
 
       const arc = el('path', {
+        id: sArcId,
         d: `M ${pa.x} ${pa.y} Q ${mx} ${my} ${pb.x} ${pb.y}`,
         fill: 'none',
-        'stroke-width': touchesFocus ? 1.8 : 0.9,
+        'stroke-width': touchesFocus ? 2 : 0.9,
         'stroke-dasharray': touchesFocus ? '4 3' : '2 4',
-        'stroke-opacity': isStory ? 0.06 : (touchesFocus ? 0.85 : 0.16)
+        'stroke-opacity': isStory ? 0.06 : (touchesFocus ? 0.88 : 0.16),
+        filter: touchesFocus ? 'url(#orb-glow)' : ''
       }, edgesG);
-      arc.style.stroke = touchesFocus ? (THREAD_MAP.get(focusNode.thread)?.color || 'var(--primary)') : 'var(--muted-foreground, #888)';
+      const focusColor = touchesFocus ? (THREAD_MAP.get(focusNode.thread)?.color || 'var(--primary)') : 'var(--muted-foreground, #888)';
+      arc.style.stroke = focusColor;
+
+      if (touchesFocus) {
+        const sp = el('circle', { r: 2.3, filter: 'url(#orb-glow)' }, animG);
+        sp.style.fill = focusColor;
+        const sm = el('animateMotion', { dur: '2.2s', repeatCount: 'indefinite' }, sp);
+        el('mpath', { href: `#${sArcId}` }, sm);
+      }
     });
 
-    // Story Mode glowing flight arcs across the galaxy!
+    // Story Mode glowing flight arcs
     if (isStory && story) {
       for (let i = 0; i < story.steps.length - 1; i++) {
         const n1 = NODE_MAP.get(story.steps[i].nodeId), n2 = NODE_MAP.get(story.steps[i + 1].nodeId);
@@ -807,45 +895,46 @@
           id: spId,
           d: `M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}`,
           fill: 'none',
-          'stroke-width': currentEdge ? 2.8 : (passed ? 2.1 : 1.4),
+          'stroke-width': currentEdge ? 3 : (passed ? 2.1 : 1.4),
           'stroke-dasharray': passed ? 'none' : '5 4',
-          'stroke-opacity': passed ? 0.95 : 0.35,
+          'stroke-opacity': passed ? 0.96 : 0.35,
           filter: currentEdge ? 'url(#orb-glow)' : ''
         }, edgesG);
         path.style.stroke = 'var(--primary, #6366f1)';
 
         if (currentEdge || (state.storyStep === 0 && i === 0)) {
-          const pulse = el('circle', { r: 3.2, filter: 'url(#orb-glow)' }, animG);
+          const pulse = el('circle', { r: 3.4, filter: 'url(#orb-glow)' }, animG);
           pulse.style.fill = 'var(--primary, #6366f1)';
-          const m = el('animateMotion', { dur: '1.8s', repeatCount: 'indefinite' }, pulse);
+          const m = el('animateMotion', { dur: '1.7s', repeatCount: 'indefinite' }, pulse);
           el('mpath', { href: `#${spId}` }, m);
         }
       }
     }
 
-    // Center Core Orb ("Your Idea")
+    // Center Holographic Reactor Core ("Your Idea")
     const coreG = el('g', { style: 'cursor:pointer;' }, nodesG);
-    const pulseC = el('circle', { cx, cy, r: 34, fill: 'none', 'stroke-width': 1.5, class: 'core-pulse' }, coreG);
+    const pulseC = el('circle', { cx, cy, r: 35, fill: 'none', 'stroke-width': 1.5, class: 'core-pulse' }, coreG);
     pulseC.style.stroke = 'var(--primary, #6366f1)';
     el('circle', {
-      cx, cy, r: 27,
+      cx, cy, r: 28,
       fill: 'var(--card, #13161f)',
       stroke: 'var(--primary, #6366f1)',
-      'stroke-width': 2,
+      'stroke-width': 2.2,
       filter: 'url(#orb-glow)'
     }, coreG);
-    const ct1 = el('text', { x: cx, y: cy - 2, 'text-anchor': 'middle', class: 'node-title', 'font-size': 10.5 }, coreG);
+    el('circle', {
+      cx, cy, r: 23, fill: 'none',
+      stroke: 'var(--chart-6, #2dd4bf)', 'stroke-opacity': 0.45,
+      'stroke-width': 0.9, 'stroke-dasharray': '3 3'
+    }, coreG);
+    const ct1 = el('text', { x: cx, y: cy - 2, 'text-anchor': 'middle', class: 'node-title', 'font-size': 10.6 }, coreG);
     ct1.textContent = 'Your Idea';
     const ct2 = el('text', { x: cx, y: cy + 10, 'text-anchor': 'middle', class: 'node-sub', 'font-size': 8.2 }, coreG);
-    ct2.textContent = maxRows === 2 ? 'Calm mode' : `${DATA.services.length} tools`;
-    coreG.addEventListener('click', () => {
-      state.mode = 'start';
-      state.startSub = 'blueprint';
-      render();
-    });
+    ct2.textContent = maxRows === 2 ? 'Calm mode' : `${DATA.services.length} modules`;
+    coreG.addEventListener('click', () => { state.mode = 'start'; state.startSub = 'blueprint'; render(); });
 
-    // Draw Star Nodes across all visible rings
-    const orbRadii = [7.5, 9, 10.5, 12];
+    // Glowing Star Nodes + Rotating Service Satellites
+    const orbRadii = [7.5, 9, 10.5, 12.2];
     const pillLabelsToDraw = [];
 
     DATA.nodes.forEach(n => {
@@ -868,23 +957,30 @@
       const inActivePillar = !isStory && activeThreadId === n.thread;
       const g = el('g', { class: `node-g ${dimmed ? 'dim' : ''}` }, nodesG);
 
-      // Orbiting tiny service satellites around Row 4 orbs!
+      // Orbiting live service moons around Row 4 hubs!
       if (n.row === 3 && !dimmed) {
         const svcs = SERVICES_BY_NODE.get(n.id) || [];
         const satCount = Math.min(svcs.length, 9);
+        const satG = el('g', {}, g);
         for (let k = 0; k < satCount; k++) {
           const sa = (k / satCount) * Math.PI * 2 + pos.ang;
-          const sx = pos.x + Math.cos(sa) * (r + 5.8);
-          const sy = pos.y + Math.sin(sa) * (r + 5.8);
-          const sat = el('circle', { cx: sx, cy: sy, r: isSel || inActivePillar ? 2 : 1.4, opacity: isSel || inActivePillar ? 0.9 : 0.48 }, g);
+          const sx = pos.x + Math.cos(sa) * (r + 6.4);
+          const sy = pos.y + Math.sin(sa) * (r + 6.4);
+          const sat = el('circle', { cx: sx, cy: sy, r: isSel || inActivePillar ? 2.1 : 1.45, opacity: isSel || inActivePillar ? 0.95 : 0.52 }, satG);
           sat.style.fill = tColor;
         }
+        el('animateTransform', {
+          attributeName: 'transform', type: 'rotate',
+          from: `0 ${pos.x} ${pos.y}`, to: `360 ${pos.x} ${pos.y}`,
+          dur: `${16 + (n.thread.length % 5) * 3}s`, repeatCount: 'indefinite'
+        }, satG);
       }
 
-      // Outer selection / progress halo
-      if (isSel || isHov) {
-        const halo = el('circle', { cx: pos.x, cy: pos.y, r: r + 5.5, fill: 'none', 'stroke-width': 2, 'stroke-opacity': 0.55, filter: 'url(#orb-glow)' }, g);
-        halo.style.stroke = isStory ? 'var(--primary, #6366f1)' : tColor;
+      // Spinning tactical reticle on selected orb
+      if (isSel) addTargetReticle(g, pos.x, pos.y, r, isStory ? 'var(--primary, #6366f1)' : tColor);
+      else if (isHov) {
+        const halo = el('circle', { cx: pos.x, cy: pos.y, r: r + 5.5, fill: 'none', 'stroke-width': 1.8, 'stroke-opacity': 0.55, filter: 'url(#orb-glow)' }, g);
+        halo.style.stroke = tColor;
       }
 
       const prog = state.progress[n.id];
@@ -892,38 +988,27 @@
         cx: pos.x, cy: pos.y, r,
         fill: isSel ? tColor : 'var(--card, #13161f)',
         'stroke-width': isSel ? 2.2 : (inActivePillar ? 2 : 1.5),
-        filter: (isSel || isHov) ? 'url(#orb-glow)' : ''
+        filter: (isSel || isHov || inActivePillar) ? 'url(#orb-glow)' : ''
       }, g);
       orb.style.stroke = prog === 'got' && !isStory ? 'var(--success, #22c55e)' : tColor;
 
-      // Inner glowing star core
       if (!isSel) {
-        const inner = el('circle', { cx: pos.x, cy: pos.y, r: r * 0.42, opacity: inActivePillar ? 0.95 : 0.65 }, g);
+        const inner = el('circle', { cx: pos.x, cy: pos.y, r: r * 0.44, opacity: inActivePillar ? 1 : 0.7 }, g);
         inner.style.fill = tColor;
       }
 
-      // Checkmark or Story Step number inside orb
       if (isStory) {
         const sIdx = story.steps.findIndex(st => st.nodeId === n.id);
         if (sIdx !== -1) {
-          const num = el('text', {
-            x: pos.x, y: pos.y + 3.5, 'text-anchor': 'middle',
-            'font-size': 9.5, 'font-weight': 750,
-            fill: isSel ? '#fff' : 'var(--foreground, #f3f4f6)'
-          }, g);
+          const num = el('text', { x: pos.x, y: pos.y + 3.5, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 750, fill: isSel ? '#fff' : 'var(--foreground, #f3f4f6)' }, g);
           num.textContent = String(sIdx + 1);
           pillLabelsToDraw.push({ node: n, pos, color: tColor, prominent: isSel });
         }
       } else if (prog === 'got') {
-        const ck = el('text', {
-          x: pos.x, y: pos.y + 3.5, 'text-anchor': 'middle',
-          'font-size': 9.5, 'font-weight': 800,
-          fill: isSel ? '#fff' : 'var(--success, #22c55e)'
-        }, g);
+        const ck = el('text', { x: pos.x, y: pos.y + 3.5, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 800, fill: isSel ? '#fff' : 'var(--success, #22c55e)' }, g);
         ck.textContent = '✓';
       }
 
-      // Decide which nodes show crisp floating pill labels (active pillar + hovered + highlighted blueprint!)
       if (!isStory && (isSel || isHov || inActivePillar || (state.customBlueprintHighlight && !dimmed))) {
         pillLabelsToDraw.push({ node: n, pos, color: tColor, prominent: isSel || isHov });
       }
@@ -934,17 +1019,9 @@
           if (idx !== -1) { state.storyStep = idx; renderMain(); }
           else selectNode(n.id, null, false);
         } else {
-          // Clicking a Row 4 Services orb zooms straight into the Service Solar System!
-          // Clicking an already-selected Row 1-3 orb zooms into that Pillar!
-          if (n.row === 3) {
-            state.zoomLevel = 'services';
-            selectNode(n.id, null, false);
-          } else if (state.selectedId === n.id) {
-            state.zoomLevel = 'pillar';
-            render();
-          } else {
-            selectNode(n.id, null, false);
-          }
+          if (n.row === 3) { state.zoomLevel = 'services'; selectNode(n.id, null, false); }
+          else if (state.selectedId === n.id) { state.zoomLevel = 'pillar'; render(); }
+          else selectNode(n.id, null, false);
         }
       });
       if (!isStory) {
@@ -953,33 +1030,32 @@
       }
     });
 
-    // Draw crisp frosted pill labels on top layer so text is 100% legible and never obscured!
+    // Frosted Glass HUD Pill Labels
     pillLabelsToDraw.forEach(({ node, pos, color, prominent }) => {
       const label = node.title;
-      const w = Math.max(58, label.length * 6.2 + 14);
-      const h = 18;
+      const w = Math.max(60, label.length * 6.2 + 16);
+      const h = 19;
       const rightSide = pos.x >= cx;
-      const bx = Math.max(8, Math.min(W - w - 8, rightSide ? pos.x + 15 : pos.x - w - 15));
-      const by = Math.max(8, Math.min(H - h - 8, pos.y - h / 2));
+      const bx = Math.max(8, Math.min(W - w - 8, rightSide ? pos.x + 16 : pos.x - w - 16));
+      const by = Math.max(34, Math.min(H - h - 24, pos.y - h / 2));
 
-      const rect = el('rect', { x: bx, y: by, width: w, height: h, rx: 9, class: 'const-label-bg' }, labelsG);
-      if (prominent) {
-        rect.style.stroke = color;
-        rect.setAttribute('stroke-width', '1.5');
-      }
+      const rect = el('rect', { x: bx, y: by, width: w, height: h, rx: 9.5, class: 'const-label-bg', filter: prominent ? 'url(#orb-glow)' : '' }, labelsG);
+      if (prominent) { rect.style.stroke = color; rect.setAttribute('stroke-width', '1.6'); }
       const txt = el('text', {
-        x: bx + w / 2, y: by + 12.5,
-        'text-anchor': 'middle',
-        'font-size': prominent ? 10.2 : 9.5,
-        'font-weight': prominent ? 700 : 600,
-        fill: 'var(--card-foreground, var(--foreground, #f3f4f6))',
-        'pointer-events': 'none'
+        x: bx + w / 2, y: by + 13, 'text-anchor': 'middle',
+        'font-size': prominent ? 10.2 : 9.5, 'font-weight': prominent ? 700 : 600,
+        fill: 'var(--card-foreground, var(--foreground, #f3f4f6))', 'pointer-events': 'none'
       }, labelsG);
       txt.textContent = label;
     });
+
+    const focusLabel = focusNode
+      ? `FOCUS // ${focusNode.title.toUpperCase()} · ALT-0${focusNode.row + 1}`
+      : 'FOCUS // READY';
+    renderHoloHud(svg, W, H, isStory ? 'STORY TRACE' : 'LVL-01 GALAXY', focusLabel, 'CLICK ORB TO INSPECT · CLICK RIM OR ROW-4 TO ZOOM ⊕');
   }
 
-  // ===== ZOOM LEVEL 2: PILLAR LADDER + FULL RADIAL SERVICE FAN =====
+  // ===== ZOOM LEVEL 2: PILLAR NEURAL SPINE + RADIAL SERVICE FAN =====
   function renderPillarZoomSvg(svg) {
     const currNode = NODE_MAP.get(state.selectedId) || DATA.nodes[0];
     const thread = THREAD_MAP.get(currNode.thread) || PILLARS[0];
@@ -988,16 +1064,16 @@
     const svcs = svcNode ? (SERVICES_BY_NODE.get(svcNode.id) || []) : [];
     const color = thread.color;
 
-    const W = 700, H = 452;
+    const W = 700, H = 468;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.style.width = '100%';
     svg.style.minWidth = '560px';
-    svg.style.height = '452px';
+    svg.style.height = '468px';
     svg.innerHTML = '';
 
     const defs = el('defs', {}, svg);
-    const glowF = el('filter', { id: 'p-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
-    el('feGaussianBlur', { stdDeviation: '3.2', result: 'blur' }, glowF);
+    const glowF = el('filter', { id: 'p-glow', x: '-70%', y: '-70%', width: '240%', height: '240%' }, defs);
+    el('feGaussianBlur', { stdDeviation: '3.6', result: 'blur' }, glowF);
     const merge = el('feMerge', {}, glowF);
     el('feMergeNode', { in: 'blur' }, merge);
     el('feMergeNode', { in: 'SourceGraphic' }, merge);
@@ -1007,49 +1083,54 @@
     const animG = el('g', {}, svg);
     const nodesG = el('g', {}, svg);
 
-    // Subtle atmospheric dots
-    for (let i = 0; i < 28; i++) {
+    // Subtle futuristic coordinate lines & starfield
+    [64, 184, 304, 424].forEach(gx => {
+      el('line', { x1: gx, y1: 44, x2: gx, y2: H - 28, stroke: 'var(--border, rgba(128,128,128,0.14))', 'stroke-width': 0.8, 'stroke-dasharray': '2 6' }, bgG);
+    });
+    for (let i = 0; i < 30; i++) {
       el('circle', {
-        cx: ((i * 193 + 31) % 676) + 12,
-        cy: ((i * 137 + 19) % 428) + 12,
-        r: i % 3 === 0 ? 1.1 : 0.7,
-        fill: 'var(--muted-foreground, #9ca3af)',
-        opacity: 0.14
+        cx: ((i * 193 + 31) % 676) + 12, cy: ((i * 137 + 39) % 404) + 34,
+        r: i % 3 === 0 ? 1.1 : 0.7, fill: 'var(--muted-foreground, #9ca3af)', opacity: 0.14
       }, bgG);
     }
 
-    // Column stage labels
     const stages = [
-      { x: 64, t: '1 · BASICS' },
-      { x: 184, t: '2 · APP' },
-      { x: 304, t: '3 · SYSTEMS' },
-      { x: 424, t: '4 · HUB' },
-      { x: 586, t: `SERVICES (${svcs.length})` }
+      { x: 64, t: 'ALT-01 · BASICS' },
+      { x: 184, t: 'ALT-02 · APP' },
+      { x: 304, t: 'ALT-03 · SYSTEMS' },
+      { x: 424, t: 'ALT-04 · HUB' },
+      { x: 590, t: `SERVICES (${svcs.length})` }
     ];
     stages.forEach(s => {
-      const lbl = el('text', { x: s.x, y: 20, 'text-anchor': 'middle', class: 'const-ring-lbl' }, bgG);
+      const lbl = el('text', { x: s.x, y: 44, 'text-anchor': 'middle', class: 'const-ring-lbl' }, bgG);
       lbl.textContent = s.t;
     });
 
-    // Horizontal backbone positions for the 4 altitude orbs
-    const spineY = 226;
+    const spineY = 236;
     const ladderPos = ladder.map((n, i) => ({ node: n, x: 64 + i * 120, y: spineY }));
 
-    // Backbone glowing ray + traveling pulse
+    // Dual-layer glowing plasma backbone + staggered data packets
     const spineId = 'pillar-spine';
+    const spineGlow = el('path', {
+      d: `M ${ladderPos[0].x} ${spineY} L ${ladderPos[ladderPos.length - 1].x} ${spineY}`,
+      fill: 'none', 'stroke-width': 6, 'stroke-opacity': 0.16
+    }, edgesG);
+    spineGlow.style.stroke = color;
     const spinePath = el('path', {
       id: spineId,
       d: `M ${ladderPos[0].x} ${spineY} L ${ladderPos[ladderPos.length - 1].x} ${spineY}`,
-      fill: 'none', 'stroke-width': 2.5, 'stroke-opacity': 0.85, filter: 'url(#p-glow)'
+      fill: 'none', 'stroke-width': 2.6, 'stroke-opacity': 0.92, filter: 'url(#p-glow)'
     }, edgesG);
     spinePath.style.stroke = color;
 
-    const pulse = el('circle', { r: 3.2, filter: 'url(#p-glow)' }, animG);
-    pulse.style.fill = color;
-    const am = el('animateMotion', { dur: '2.6s', repeatCount: 'indefinite' }, pulse);
-    el('mpath', { href: `#${spineId}` }, am);
+    [0, 1.25].forEach(delay => {
+      const pulse = el('circle', { r: 3.3, filter: 'url(#p-glow)' }, animG);
+      pulse.style.fill = color;
+      const am = el('animateMotion', { dur: '2.5s', begin: `${delay}s`, repeatCount: 'indefinite' }, pulse);
+      el('mpath', { href: `#${spineId}` }, am);
+    });
 
-    // Cross-pillar portal nodes (connected nodes from OTHER pillars!)
+    // Cross-pillar portal links
     const connectedIds = new Set();
     DATA.edges.forEach(([a, b]) => {
       const na = NODE_MAP.get(a), nb = NODE_MAP.get(b);
@@ -1059,129 +1140,104 @@
     });
     const portals = Array.from(connectedIds).map(id => NODE_MAP.get(id)).filter(Boolean).slice(0, 4);
     portals.forEach((pn, idx) => {
-      const px = 115 + idx * 105;
-      const py = idx % 2 === 0 ? 64 : 388;
+      const px = 115 + idx * 102;
+      const py = idx % 2 === 0 ? 84 : 396;
       const anchor = ladderPos[Math.min(pn.row, ladderPos.length - 1)];
       const pColor = THREAD_MAP.get(pn.thread)?.color || 'var(--muted-foreground)';
 
       const curve = el('path', {
         d: `M ${anchor.x} ${anchor.y} Q ${(anchor.x + px) / 2} ${(anchor.y + py) / 2} ${px} ${py}`,
-        fill: 'none', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', 'stroke-opacity': 0.55
+        fill: 'none', 'stroke-width': 1.3, 'stroke-dasharray': '4 4', 'stroke-opacity': 0.58
       }, edgesG);
       curve.style.stroke = pColor;
 
       const pg = el('g', { class: 'node-g' }, nodesG);
-      const pw = Math.max(88, pn.title.length * 6.2 + 24);
+      const pw = Math.max(92, pn.title.length * 6.2 + 24);
       const rect = el('rect', { x: px - pw / 2, y: py - 12, width: pw, height: 24, rx: 12, class: 'const-label-bg' }, pg);
       rect.style.stroke = pColor;
       const t = el('text', { x: px, y: py + 3.5, 'text-anchor': 'middle', 'font-size': 9.8, 'font-weight': 600, fill: 'var(--foreground, #eee)', 'pointer-events': 'none' }, pg);
       t.textContent = `↔ ${pn.title}`;
-      pg.addEventListener('click', () => {
-        state.zoomLevel = 'pillar';
-        selectNode(pn.id, null, false);
-      });
+      pg.addEventListener('click', () => { state.zoomLevel = 'pillar'; selectNode(pn.id, null, false); });
     });
 
-    // Fan ALL real-world services cleanly on the right side!
+    // Fan all real-world services cleanly on right
     const hubPos = ladderPos[3];
     const svcCount = svcs.length;
-    const topY = 44, botY = 426;
+    const topY = 66, botY = 426;
     const stepY = svcCount > 1 ? (botY - topY) / (svcCount - 1) : 0;
 
     svcs.forEach((s, idx) => {
       const sy = svcCount === 1 ? spineY : topY + idx * stepY;
-      // Subtle gentle curve outward in X for orbital beauty
       const norm = svcCount > 1 ? (idx / (svcCount - 1)) * 2 - 1 : 0;
       const sx = 528 - Math.round((1 - norm * norm) * 18);
       const isActiveSvc = state.selectedId === svcNode.id && state.selectedServiceId === s.id;
       const midX = (hubPos.x + sx) / 2;
+      const fId = `fan-e-${idx}`;
 
       const edge = el('path', {
+        id: fId,
         d: `M ${hubPos.x} ${hubPos.y} C ${midX} ${hubPos.y}, ${midX} ${sy}, ${sx} ${sy}`,
         fill: 'none',
-        'stroke-width': isActiveSvc ? 2.4 : 1.3,
-        'stroke-opacity': isActiveSvc ? 0.95 : 0.42,
+        'stroke-width': isActiveSvc ? 2.5 : 1.35,
+        'stroke-opacity': isActiveSvc ? 0.96 : 0.44,
         filter: isActiveSvc ? 'url(#p-glow)' : ''
       }, edgesG);
       edge.style.stroke = color;
 
-      const sg = el('g', { class: 'node-g' }, nodesG);
-      if (isActiveSvc) {
-        const hl = el('circle', { cx: sx, cy: sy, r: 10.5, fill: 'none', 'stroke-width': 1.8, 'stroke-opacity': 0.55, filter: 'url(#p-glow)' }, sg);
-        hl.style.stroke = color;
+      if (isActiveSvc || idx === 0) {
+        const fp = el('circle', { r: 2.4, filter: 'url(#p-glow)' }, animG);
+        fp.style.fill = color;
+        const fm = el('animateMotion', { dur: '2.1s', repeatCount: 'indefinite' }, fp);
+        el('mpath', { href: `#${fId}` }, fm);
       }
-      const dot = el('circle', {
-        cx: sx, cy: sy, r: isActiveSvc ? 6.5 : 5,
-        fill: isActiveSvc ? color : 'var(--card, #13161f)',
-        'stroke-width': 1.8
-      }, sg);
+
+      const sg = el('g', { class: 'node-g' }, nodesG);
+      if (isActiveSvc) addTargetReticle(sg, sx, sy, 5, color);
+      const dot = el('circle', { cx: sx, cy: sy, r: isActiveSvc ? 6.5 : 5, fill: isActiveSvc ? color : 'var(--card, #13161f)', 'stroke-width': 1.8 }, sg);
       dot.style.stroke = color;
 
-      const labelBox = el('rect', {
-        x: sx + 11, y: sy - 12, width: 158, height: 24, rx: 7,
-        class: 'const-label-bg',
-        'stroke-width': isActiveSvc ? 1.6 : 1
-      }, sg);
+      const labelBox = el('rect', { x: sx + 11, y: sy - 12, width: 158, height: 24, rx: 7, class: 'const-label-bg', 'stroke-width': isActiveSvc ? 1.6 : 1 }, sg);
       if (isActiveSvc) labelBox.style.stroke = color;
+      const lBar = el('rect', { x: sx + 12, y: sy - 7, width: 2.5, height: 14, rx: 1.2 }, sg);
+      lBar.style.fill = color;
+      lBar.style.opacity = isActiveSvc ? 1 : 0.55;
 
-      const stxt = el('text', {
-        x: sx + 19, y: sy + 3.5,
-        'font-size': 10.2, 'font-weight': isActiveSvc ? 700 : 600,
-        fill: 'var(--card-foreground, var(--foreground, #f3f4f6))',
-        'pointer-events': 'none'
-      }, sg);
-      stxt.textContent = s.name.length > 23 ? s.name.slice(0, 22) + '…' : s.name;
+      const stxt = el('text', { x: sx + 20, y: sy + 3.5, 'font-size': 10.2, 'font-weight': isActiveSvc ? 700 : 600, fill: 'var(--card-foreground, var(--foreground, #f3f4f6))', 'pointer-events': 'none' }, sg);
+      stxt.textContent = s.name.length > 22 ? s.name.slice(0, 21) + '…' : s.name;
 
-      sg.addEventListener('click', () => {
-        state.zoomLevel = 'services';
-        selectNode(svcNode.id, s.id, false);
-      });
+      sg.addEventListener('click', () => { state.zoomLevel = 'services'; selectNode(svcNode.id, s.id, false); });
     });
 
-    // Draw the 4 Altitude Orbs along the horizontal spine
+    // 4 Altitude Orbs along horizontal spine
     ladderPos.forEach(({ node, x, y }, i) => {
       const isSel = state.selectedId === node.id;
       const r = i === 3 ? 17 : 14;
       const g = el('g', { class: 'node-g' }, nodesG);
 
-      if (isSel) {
-        const halo = el('circle', { cx: x, cy: y, r: r + 7, fill: 'none', 'stroke-width': 2.2, 'stroke-opacity': 0.55, filter: 'url(#p-glow)' }, g);
-        halo.style.stroke = color;
-      }
+      if (isSel) addTargetReticle(g, x, y, r, color);
 
-      const orb = el('circle', {
-        cx: x, cy: y, r,
-        fill: isSel ? color : 'var(--card, #13161f)',
-        'stroke-width': isSel ? 2.4 : 2,
-        filter: isSel ? 'url(#p-glow)' : ''
-      }, g);
+      const orb = el('circle', { cx: x, cy: y, r, fill: isSel ? color : 'var(--card, #13161f)', 'stroke-width': isSel ? 2.4 : 2, filter: isSel ? 'url(#p-glow)' : '' }, g);
       orb.style.stroke = color;
 
-      const num = el('text', {
-        x, y: y + 4, 'text-anchor': 'middle',
-        'font-size': 11, 'font-weight': 750,
-        fill: isSel ? '#fff' : color, 'pointer-events': 'none'
-      }, g);
+      const num = el('text', { x, y: y + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 750, fill: isSel ? '#fff' : color, 'pointer-events': 'none' }, g);
       num.textContent = String(i + 1);
 
       const lblY = y + r + 18;
       const t1 = el('text', { x, y: lblY, 'text-anchor': 'middle', class: 'node-title', 'font-size': 11 }, g);
       t1.textContent = node.title;
-      const t2 = el('text', { x, y: lblY + 13, 'text-anchor': 'middle', class: 'node-sub', 'font-size': 9.2 }, g);
+      const t2 = el('text', { x, y: lblY + 13, 'text-anchor': 'middle', class: 'node-sub', 'font-size': 9.1 }, g);
       t2.textContent = i === 3 ? 'Click to zoom in ⊕' : node.sub;
 
       g.addEventListener('click', () => {
-        if (i === 3) {
-          state.zoomLevel = 'services';
-          selectNode(node.id, null, false);
-        } else {
-          selectNode(node.id, null, false);
-        }
+        if (i === 3) { state.zoomLevel = 'services'; selectNode(node.id, null, false); }
+        else selectNode(node.id, null, false);
       });
     });
+
+    renderHoloHud(svg, W, H, `LVL-02 ${thread.name.toUpperCase()}`, `NODE // ${currNode.title.toUpperCase()}`, 'CLICK ANY SERVICE TO OPEN SOLAR SYSTEM · ↔ PORTALS JUMP PILLARS');
   }
 
-  // ===== ZOOM LEVEL 3: SERVICE SOLAR SYSTEM (ALL INDIVIDUAL SERVICES ORBITING!) =====
+  // ===== ZOOM LEVEL 3: HOLOGRAPHIC SERVICE SOLAR SYSTEM =====
   function renderServiceSolarSvg(svg) {
     const currNode = NODE_MAP.get(state.selectedId) || DATA.nodes[0];
     const thread = THREAD_MAP.get(currNode.thread) || PILLARS[0];
@@ -1190,23 +1246,23 @@
     const activeSvc = svcs.find(s => s.id === state.selectedServiceId) || svcs[0] || null;
     const color = thread.color;
 
-    const W = 700, H = 452;
-    const cx = 350, cy = 228;
+    const W = 700, H = 468;
+    const cx = 350, cy = 236;
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.style.width = '100%';
     svg.style.minWidth = '560px';
-    svg.style.height = '452px';
+    svg.style.height = '468px';
     svg.innerHTML = '';
 
     const defs = el('defs', {}, svg);
-    const glowF = el('filter', { id: 's-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
-    el('feGaussianBlur', { stdDeviation: '3.6', result: 'blur' }, glowF);
+    const glowF = el('filter', { id: 's-glow', x: '-70%', y: '-70%', width: '240%', height: '240%' }, defs);
+    el('feGaussianBlur', { stdDeviation: '4', result: 'blur' }, glowF);
     const merge = el('feMerge', {}, glowF);
     el('feMergeNode', { in: 'blur' }, merge);
     el('feMergeNode', { in: 'SourceGraphic' }, merge);
 
     const sunGrad = el('radialGradient', { id: 'sun-aura', cx: '50%', cy: '50%', r: '50%' }, defs);
-    const g1 = el('stop', { offset: '0%', 'stop-opacity': '0.32' }, sunGrad);
+    const g1 = el('stop', { offset: '0%', 'stop-opacity': '0.36' }, sunGrad);
     g1.style.stopColor = color;
     const g2 = el('stop', { offset: '100%', 'stop-opacity': '0' }, sunGrad);
     g2.style.stopColor = color;
@@ -1216,35 +1272,27 @@
     const animG = el('g', {}, svg);
     const nodesG = el('g', {}, svg);
 
-    for (let i = 0; i < 32; i++) {
+    for (let i = 0; i < 36; i++) {
       el('circle', {
-        cx: ((i * 211 + 27) % 676) + 12,
-        cy: ((i * 149 + 17) % 428) + 12,
-        r: i % 3 === 0 ? 1.15 : 0.7,
-        fill: 'var(--muted-foreground, #9ca3af)',
-        opacity: 0.14
+        cx: ((i * 211 + 27) % 676) + 12, cy: ((i * 149 + 37) % 404) + 32,
+        r: i % 3 === 0 ? 1.2 : 0.7, fill: 'var(--muted-foreground, #9ca3af)', opacity: 0.15
       }, bgG);
     }
 
-    el('circle', { cx, cy, r: 112, fill: 'url(#sun-aura)' }, bgG);
+    el('circle', { cx, cy, r: 124, fill: 'url(#sun-aura)' }, bgG);
 
-    const orbitRx = 236, orbitRy = 166;
-    el('ellipse', {
-      cx, cy, rx: orbitRx, ry: orbitRy,
-      fill: 'none', stroke: 'var(--border, rgba(128,128,128,0.28))',
-      'stroke-width': 1.2, 'stroke-dasharray': '4 5'
-    }, bgG);
-
-    const headerLbl = el('text', { x: cx, y: 20, 'text-anchor': 'middle', class: 'const-ring-lbl' }, bgG);
-    headerLbl.textContent = `${thread.name.toUpperCase()} · CLICK ANY ORBITING SERVICE TO INSPECT & COMPARE`;
+    const orbitRx = 238, orbitRy = 166;
+    el('ellipse', { cx, cy, rx: orbitRx, ry: orbitRy, fill: 'none', stroke: 'var(--border, rgba(128,128,128,0.28))', 'stroke-width': 1.2, 'stroke-dasharray': '4 5' }, bgG);
+    const rotOrbit = el('ellipse', { cx, cy, rx: orbitRx + 10, ry: orbitRy + 7, fill: 'none', stroke: color, 'stroke-opacity': 0.18, 'stroke-width': 1, 'stroke-dasharray': '16 10 3 10' }, bgG);
+    el('animateTransform', { attributeName: 'transform', type: 'rotate', from: `0 ${cx} ${cy}`, to: `360 ${cx} ${cy}`, dur: '110s', repeatCount: 'indefinite' }, rotOrbit);
 
     if (!activeSvc) {
       const empty = el('text', { x: cx, y: cy, 'text-anchor': 'middle', class: 'node-title' }, nodesG);
       empty.textContent = 'No services yet — click "+ Add tool" below!';
+      renderHoloHud(svg, W, H, 'LVL-03 SOLAR', `${thread.name.toUpperCase()}`, 'ADD SERVICES IN STUDIO');
       return;
     }
 
-    // Orbiting peer services
     const others = svcs.filter(s => s.id !== activeSvc.id);
     const count = others.length;
     const step = count > 0 ? (Math.PI * 2) / count : 0;
@@ -1257,69 +1305,55 @@
       const edgeId = `svc-orbit-${i}`;
 
       const line = el('path', {
-        id: edgeId,
-        d: `M ${cx} ${cy} L ${px} ${py}`,
-        fill: 'none', 'stroke-width': 1.3, 'stroke-dasharray': '3 4', 'stroke-opacity': 0.35
+        id: edgeId, d: `M ${cx} ${cy} L ${px} ${py}`,
+        fill: 'none', 'stroke-width': 1.35, 'stroke-dasharray': '3 4', 'stroke-opacity': 0.38
       }, edgesG);
       line.style.stroke = color;
 
-      // Subtle orbiting pill card for each peer service!
+      if (i % 2 === 0) {
+        const pulse = el('circle', { r: 2.5, filter: 'url(#s-glow)' }, animG);
+        pulse.style.fill = color;
+        const am = el('animateMotion', { dur: `${2.2 + (i % 3) * 0.5}s`, begin: `${i * 0.35}s`, repeatCount: 'indefinite' }, pulse);
+        el('mpath', { href: `#${edgeId}` }, am);
+      }
+
       const g = el('g', { class: 'node-g' }, nodesG);
-      const w = 138, h = 40;
+      const w = 140, h = 42;
       const bx = Math.max(8, Math.min(W - w - 8, px - w / 2));
-      const by = Math.max(28, Math.min(H - h - 8, py - h / 2));
+      const by = Math.max(38, Math.min(H - h - 24, py - h / 2));
 
-      const card = el('rect', {
-        x: bx, y: by, width: w, height: h, rx: 9,
-        class: 'const-label-bg', 'stroke-width': 1.25
-      }, g);
-      card.style.stroke = `color-mix(in srgb, ${color} 55%, var(--border, #444))`;
+      const card = el('rect', { x: bx, y: by, width: w, height: h, rx: 9, class: 'const-label-bg', 'stroke-width': 1.25 }, g);
+      card.style.stroke = `color-mix(in srgb, ${color} 58%, var(--border, #444))`;
+      const bar = el('rect', { x: bx + 1.5, y: by + 8, width: 3, height: h - 16, rx: 1.5 }, g);
+      bar.style.fill = color;
 
-      const dot = el('circle', { cx: bx + 11, cy: by + 14, r: 3.5 }, g);
-      dot.style.fill = color;
-
-      const t1 = el('text', { x: bx + 20, y: by + 17.5, class: 'node-title', 'font-size': 10.6 }, g);
+      const t1 = el('text', { x: bx + 12, y: by + 18, class: 'node-title', 'font-size': 10.6 }, g);
       t1.textContent = s.name.length > 18 ? s.name.slice(0, 17) + '…' : s.name;
-
-      const t2 = el('text', { x: bx + 11, y: by + 31.5, class: 'node-sub', 'font-size': 8.9 }, g);
+      const t2 = el('text', { x: bx + 12, y: by + 32, class: 'node-sub', 'font-size': 8.9 }, g);
       t2.textContent = s.category;
 
-      g.addEventListener('click', () => {
-        state.selectedId = svcNode.id;
-        state.selectedServiceId = s.id;
-        renderMain();
-      });
+      g.addEventListener('click', () => { state.selectedId = svcNode.id; state.selectedServiceId = s.id; renderMain(); });
     });
 
-    // Animated orbit pulse on first spoke
-    if (others.length) {
-      const pulse = el('circle', { r: 2.8, filter: 'url(#s-glow)' }, animG);
-      pulse.style.fill = color;
-      const am = el('animateMotion', { dur: '2.4s', repeatCount: 'indefinite' }, pulse);
-      el('mpath', { href: '#svc-orbit-0' }, am);
-    }
-
-    // Central Glowing Sun: Selected Service!
+    // Multi-Ring Counter-Rotating Holographic Sun Core!
     const sunG = el('g', {}, nodesG);
-    const pRing = el('circle', { cx, cy, r: 66, fill: 'none', 'stroke-width': 1.6, class: 'core-pulse' }, sunG);
+    const pRing = el('circle', { cx, cy, r: 74, fill: 'none', 'stroke-width': 1.4, class: 'core-pulse' }, sunG);
     pRing.style.stroke = color;
-    const sun = el('circle', {
-      cx, cy, r: 56,
-      fill: 'var(--card, #13161f)',
-      'stroke-width': 2.6,
-      filter: 'url(#s-glow)'
-    }, sunG);
+    const rOuter = el('circle', { cx, cy, r: 66, fill: 'none', 'stroke-width': 1.3, 'stroke-dasharray': '10 6 2 6', 'stroke-opacity': 0.7 }, sunG);
+    rOuter.style.stroke = color;
+    el('animateTransform', { attributeName: 'transform', type: 'rotate', from: `0 ${cx} ${cy}`, to: `360 ${cx} ${cy}`, dur: '28s', repeatCount: 'indefinite' }, rOuter);
+
+    const rInner = el('circle', { cx, cy, r: 59, fill: 'none', 'stroke-width': 1, 'stroke-dasharray': '3 4', 'stroke-opacity': 0.5 }, sunG);
+    rInner.style.stroke = color;
+    el('animateTransform', { attributeName: 'transform', type: 'rotate', from: `360 ${cx} ${cy}`, to: `0 ${cx} ${cy}`, dur: '18s', repeatCount: 'indefinite' }, rInner);
+
+    const sun = el('circle', { cx, cy, r: 54, fill: 'var(--card, #13161f)', 'stroke-width': 2.6, filter: 'url(#s-glow)' }, sunG);
     sun.style.stroke = color;
 
-    const catLbl = el('text', {
-      x: cx, y: cy - 16, 'text-anchor': 'middle',
-      'font-size': 8.5, 'font-weight': 750, 'letter-spacing': '0.06em',
-      'text-transform': 'uppercase'
-    }, sunG);
+    const catLbl = el('text', { x: cx, y: cy - 16, 'text-anchor': 'middle', 'font-size': 8.3, 'font-weight': 750, 'letter-spacing': '0.07em' }, sunG);
     catLbl.style.fill = color;
     catLbl.textContent = activeSvc.category.toUpperCase();
 
-    // Wrap service name cleanly across 1 or 2 lines inside the center sun
     const words = activeSvc.name.split(' ');
     const l1 = words.length > 2 ? words.slice(0, 2).join(' ') : activeSvc.name;
     const l2 = words.length > 2 ? words.slice(2).join(' ') : '';
@@ -1329,8 +1363,10 @@
       const st2 = el('text', { x: cx, y: cy + 15, 'text-anchor': 'middle', class: 'node-title', 'font-size': 11.2 }, sunG);
       st2.textContent = l2;
     }
-    const tag = el('text', { x: cx, y: cy + (l2 ? 30 : 22), 'text-anchor': 'middle', class: 'node-sub', 'font-size': 8.6 }, sunG);
-    tag.textContent = activeSvc.tag.length > 22 ? activeSvc.tag.slice(0, 21) + '…' : activeSvc.tag;
+    const tag = el('text', { x: cx, y: cy + (l2 ? 30 : 22), 'text-anchor': 'middle', class: 'node-sub', 'font-size': 8.5 }, sunG);
+    tag.textContent = activeSvc.tag.length > 21 ? activeSvc.tag.slice(0, 20) + '…' : activeSvc.tag;
+
+    renderHoloHud(svg, W, H, `LVL-03 SOLAR · ${thread.name.toUpperCase()}`, `ACTIVE // ${activeSvc.name.toUpperCase()}`, 'CLICK ANY ORBITING SERVICE TO ROTATE INTO CENTER CORE');
   }
 
   function renderActiveGraph(svg) {
@@ -1730,8 +1766,10 @@
           </div>
         </div>
         ${zoomBarHtml}
-        <div class="graph-scroll">
-          <svg id="atlas-svg" role="img" aria-label="Groundwork interactive software foundations map"></svg>
+        <div class="${state.graphView === 'constellation' ? 'holo-stage holo-animate' : ''}">
+          <div class="graph-scroll">
+            <svg id="atlas-svg" role="img" aria-label="Groundwork interactive software foundations map"></svg>
+          </div>
         </div>
       </div>
       <div class="card inspector" id="inspector"></div>
@@ -2123,7 +2161,9 @@
             </div>
           </div>
         </div>
-        <div class="graph-scroll"><svg id="atlas-svg" role="img" aria-label="Story walkthrough path"></svg></div>
+        <div class="${state.graphView === 'constellation' ? 'holo-stage holo-animate' : ''}">
+          <div class="graph-scroll"><svg id="atlas-svg" role="img" aria-label="Story walkthrough path"></svg></div>
+        </div>
       </div>
 
       <div class="card story-card">
