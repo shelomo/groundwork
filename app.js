@@ -88,6 +88,7 @@
 
   const state = {
     mode: 'atlas',            // 'atlas' | 'start' | 'story' | 'quiz' | 'catalog' | 'studio'
+    graphView: 'constellation', // 'constellation' | 'grid'
     startSub: 'blueprint',    // 'blueprint' | 'day0' | 'triage'
     quizSub: 'quiz',          // 'quiz' | 'challenge' | 'mastery'
     catalogSub: 'services',   // 'services' | 'compare' | 'glossary'
@@ -588,7 +589,386 @@
     document.getElementById('close-buzz')?.addEventListener('click', () => { state.activeBuzzword = null; renderBuzzwordBanner(); });
   }
 
-  // ===== DYNAMIC SVG GRAPH =====
+  // ===== CONSTELLATION GRAPHIC VIEW (Concentric Orbital Architecture) =====
+  function renderConstellationSvg(svg) {
+    const visiblePillars = getVisiblePillars();
+    const maxRows = getVisibleRows();
+    const W = 700, H = 460;
+    const cx = 350, cy = 230;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.width = '100%';
+    svg.style.minWidth = '560px';
+    svg.style.height = '452px';
+    svg.innerHTML = '';
+
+    // Defs: luminous glow filter + subtle center radial aura
+    const defs = el('defs', {}, svg);
+    const glowF = el('filter', { id: 'orb-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
+    el('feGaussianBlur', { stdDeviation: '3.2', result: 'blur' }, glowF);
+    const merge = el('feMerge', {}, glowF);
+    el('feMergeNode', { in: 'blur' }, merge);
+    el('feMergeNode', { in: 'SourceGraphic' }, merge);
+
+    const coreGrad = el('radialGradient', { id: 'core-aura', cx: '50%', cy: '50%', r: '50%' }, defs);
+    const s1 = el('stop', { offset: '0%', 'stop-opacity': '0.28' }, coreGrad);
+    s1.style.stopColor = 'var(--primary, #6366f1)';
+    const s2 = el('stop', { offset: '100%', 'stop-opacity': '0' }, coreGrad);
+    s2.style.stopColor = 'var(--primary, #6366f1)';
+
+    const bgG = el('g', {}, svg);
+    const edgesG = el('g', {}, svg);
+    const animG = el('g', {}, svg);
+    const nodesG = el('g', {}, svg);
+    const labelsG = el('g', {}, svg);
+
+    // Subtle background starfield dots for depth (deterministic, no jitter)
+    for (let i = 0; i < 34; i++) {
+      const sx = ((i * 197 + 43) % 676) + 12;
+      const sy = ((i * 131 + 29) % 436) + 12;
+      const d = Math.hypot((sx - cx) / 1.3, sy - cy);
+      if (d < 42) continue;
+      el('circle', {
+        cx: sx, cy: sy, r: (i % 3 === 0 ? 1.2 : 0.75),
+        fill: 'var(--muted-foreground, #9ca3af)',
+        opacity: (0.12 + (i % 4) * 0.05).toFixed(2)
+      }, bgG);
+    }
+
+    // Center ambient halo
+    el('circle', { cx, cy, r: 92, fill: 'url(#core-aura)' }, bgG);
+
+    // Elliptical ring radii (expands smoothly in 2-row Beginner Calm mode!)
+    const ringSpec = maxRows === 2
+      ? [
+          { rx: 112, ry: 84, label: '1 · CODE BASICS' },
+          { rx: 206, ry: 154, label: '2 · APP MECHANICS' }
+        ]
+      : [
+          { rx: 72, ry: 54, label: '1 · BASICS' },
+          { rx: 126, ry: 95, label: '2 · APP' },
+          { rx: 180, ry: 136, label: '3 · SYSTEMS' },
+          { rx: 232, ry: 174, label: '4 · SERVICES' }
+        ];
+
+    const rimRx = maxRows === 2 ? 270 : 286;
+    const rimRy = maxRows === 2 ? 196 : 210;
+
+    // Draw concentric orbital rings + crisp ring captions along top-center
+    ringSpec.forEach((ring, idx) => {
+      el('ellipse', {
+        cx, cy, rx: ring.rx, ry: ring.ry,
+        fill: 'none',
+        stroke: 'var(--border, rgba(128,128,128,0.22))',
+        'stroke-width': idx === 0 ? 1.2 : 1,
+        'stroke-dasharray': idx % 2 === 1 ? '3 5' : 'none',
+        opacity: 0.7
+      }, bgG);
+
+      const rl = el('text', {
+        x: cx, y: cy - ring.ry - 4,
+        'text-anchor': 'middle',
+        class: 'const-ring-lbl'
+      }, bgG);
+      rl.textContent = ring.label;
+    });
+
+    // Compute pillar angles (tilted so no pillar collides with top-center ring labels!)
+    const nPillars = visiblePillars.length;
+    const stepDeg = 360 / nPillars;
+    const startDeg = -90 + stepDeg / 2;
+    const pillarAngle = new Map();
+    visiblePillars.forEach((p, i) => {
+      const deg = startDeg + i * stepDeg;
+      pillarAngle.set(p.id, (deg * Math.PI) / 180);
+    });
+
+    function orbPos(node) {
+      const ang = pillarAngle.get(node.thread);
+      const ring = ringSpec[node.row];
+      if (ang === undefined || !ring) return null;
+      return {
+        x: cx + Math.cos(ang) * ring.rx,
+        y: cy + Math.sin(ang) * ring.ry,
+        ang
+      };
+    }
+
+    const isStory = state.mode === 'story';
+    const story = isStory ? (DATA.stories.find(s => s.id === state.storyId) || DATA.stories[0]) : null;
+    const storyNodeIds = story ? story.steps.map(s => s.nodeId) : [];
+    const activeStoryStep = story ? (story.steps[state.storyStep] || story.steps[0]) : null;
+    const track = TRACK_MAP.get(state.trackId);
+    const highlightSet = state.customBlueprintHighlight || (track && track.highlightNodes) || null;
+    const focusNode = isStory ? NODE_MAP.get(activeStoryStep.nodeId) : NODE_MAP.get(state.hoveredId || state.selectedId);
+    const activeThreadId = focusNode ? focusNode.thread : null;
+
+    // Subtle radial wedge highlight for the active pillar
+    if (!isStory && activeThreadId && pillarAngle.has(activeThreadId)) {
+      const a = pillarAngle.get(activeThreadId);
+      const half = (stepDeg * Math.PI) / 360;
+      const x1 = cx + Math.cos(a - half) * (rimRx - 14);
+      const y1 = cy + Math.sin(a - half) * (rimRy - 14);
+      const x2 = cx + Math.cos(a + half) * (rimRx - 14);
+      const y2 = cy + Math.sin(a + half) * (rimRy - 14);
+      const wedge = el('path', {
+        d: `M ${cx} ${cy} L ${x1} ${y1} A ${rimRx - 14} ${rimRy - 14} 0 0 1 ${x2} ${y2} Z`,
+        opacity: '0.07'
+      }, bgG);
+      wedge.style.fill = THREAD_MAP.get(activeThreadId)?.color || 'var(--primary)';
+    }
+
+    // Draw radial pillar rays from core outward
+    visiblePillars.forEach(p => {
+      const ang = pillarAngle.get(p.id);
+      const outer = ringSpec[ringSpec.length - 1];
+      const ex = cx + Math.cos(ang) * outer.rx;
+      const ey = cy + Math.sin(ang) * outer.ry;
+      const isLit = !isStory && (state.threadId === p.id || activeThreadId === p.id);
+      const dimmed = !isStory && state.threadId !== 'all' && state.threadId !== p.id;
+      const rayId = `ray-${p.id}`;
+
+      const ray = el('path', {
+        id: rayId,
+        d: `M ${cx} ${cy} L ${ex} ${ey}`,
+        fill: 'none',
+        'stroke-width': isLit ? 2.1 : 1.1,
+        'stroke-opacity': isStory ? 0.14 : (isLit ? 0.85 : (dimmed ? 0.08 : 0.25))
+      }, edgesG);
+      ray.style.stroke = isLit ? p.color : 'var(--border, rgba(128,128,128,0.4))';
+
+      // Flowing energy pulse along active pillar ray!
+      if (isLit) {
+        const pulse = el('circle', { r: 2.8, filter: 'url(#orb-glow)' }, animG);
+        pulse.style.fill = p.color;
+        const m = el('animateMotion', { dur: '2.8s', repeatCount: 'indefinite' }, pulse);
+        el('mpath', { href: `#${rayId}` }, m);
+      }
+
+      // Outer Pillar Rim Label
+      const lx = cx + Math.cos(ang) * rimRx;
+      const ly = cy + Math.sin(ang) * rimRy;
+      const cosA = Math.cos(ang);
+      const anchor = cosA > 0.28 ? 'start' : (cosA < -0.28 ? 'end' : 'middle');
+      const offsetX = cosA > 0.28 ? -18 : (cosA < -0.28 ? 18 : 0);
+
+      const pl = el('text', {
+        x: lx + offsetX,
+        y: ly + 4,
+        'text-anchor': anchor,
+        class: 'const-pillar-lbl',
+        opacity: isStory ? 0.55 : (dimmed ? 0.28 : (isLit ? 1 : 0.82))
+      }, labelsG);
+      pl.style.fill = p.color;
+      pl.textContent = p.name;
+      pl.addEventListener('click', () => {
+        const first = DATA.nodes.find(n => n.thread === p.id && n.row === 0);
+        if (first) selectNode(first.id, null, false);
+      });
+    });
+
+    // Cross-pillar synergy curved arcs
+    DATA.edges.forEach(([aId, bId]) => {
+      const a = NODE_MAP.get(aId), b = NODE_MAP.get(bId);
+      if (!a || !b || a.thread === b.thread || a.row >= maxRows || b.row >= maxRows) return;
+      const pa = orbPos(a), pb = orbPos(b);
+      if (!pa || !pb) return;
+      const mx = (pa.x + pb.x) * 0.42 + cx * 0.16;
+      const my = (pa.y + pb.y) * 0.42 + cy * 0.16;
+      const touchesFocus = !isStory && focusNode && (a.id === focusNode.id || b.id === focusNode.id);
+
+      const arc = el('path', {
+        d: `M ${pa.x} ${pa.y} Q ${mx} ${my} ${pb.x} ${pb.y}`,
+        fill: 'none',
+        'stroke-width': touchesFocus ? 1.8 : 0.9,
+        'stroke-dasharray': touchesFocus ? '4 3' : '2 4',
+        'stroke-opacity': isStory ? 0.06 : (touchesFocus ? 0.85 : 0.16)
+      }, edgesG);
+      arc.style.stroke = touchesFocus ? (THREAD_MAP.get(focusNode.thread)?.color || 'var(--primary)') : 'var(--muted-foreground, #888)';
+    });
+
+    // Story Mode glowing flight arcs across the galaxy!
+    if (isStory && story) {
+      for (let i = 0; i < story.steps.length - 1; i++) {
+        const n1 = NODE_MAP.get(story.steps[i].nodeId), n2 = NODE_MAP.get(story.steps[i + 1].nodeId);
+        if (!n1 || !n2) continue;
+        const p1 = orbPos(n1), p2 = orbPos(n2);
+        if (!p1 || !p2) continue;
+        const mx = (p1.x + p2.x) * 0.5 + (cy - (p1.y + p2.y) / 2) * 0.18;
+        const my = (p1.y + p2.y) * 0.5 + ((p1.x + p2.x) / 2 - cx) * 0.18;
+        const passed = i < state.storyStep;
+        const currentEdge = i === state.storyStep - 1;
+        const spId = `story-arc-${i}`;
+
+        const path = el('path', {
+          id: spId,
+          d: `M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}`,
+          fill: 'none',
+          'stroke-width': currentEdge ? 2.8 : (passed ? 2.1 : 1.4),
+          'stroke-dasharray': passed ? 'none' : '5 4',
+          'stroke-opacity': passed ? 0.95 : 0.35,
+          filter: currentEdge ? 'url(#orb-glow)' : ''
+        }, edgesG);
+        path.style.stroke = 'var(--primary, #6366f1)';
+
+        if (currentEdge || (state.storyStep === 0 && i === 0)) {
+          const pulse = el('circle', { r: 3.2, filter: 'url(#orb-glow)' }, animG);
+          pulse.style.fill = 'var(--primary, #6366f1)';
+          const m = el('animateMotion', { dur: '1.8s', repeatCount: 'indefinite' }, pulse);
+          el('mpath', { href: `#${spId}` }, m);
+        }
+      }
+    }
+
+    // Center Core Orb ("Your Idea")
+    const coreG = el('g', { style: 'cursor:pointer;' }, nodesG);
+    const pulseC = el('circle', { cx, cy, r: 34, fill: 'none', 'stroke-width': 1.5, class: 'core-pulse' }, coreG);
+    pulseC.style.stroke = 'var(--primary, #6366f1)';
+    el('circle', {
+      cx, cy, r: 27,
+      fill: 'var(--card, #13161f)',
+      stroke: 'var(--primary, #6366f1)',
+      'stroke-width': 2,
+      filter: 'url(#orb-glow)'
+    }, coreG);
+    const ct1 = el('text', { x: cx, y: cy - 2, 'text-anchor': 'middle', class: 'node-title', 'font-size': 10.5 }, coreG);
+    ct1.textContent = 'Your Idea';
+    const ct2 = el('text', { x: cx, y: cy + 10, 'text-anchor': 'middle', class: 'node-sub', 'font-size': 8.2 }, coreG);
+    ct2.textContent = maxRows === 2 ? 'Calm mode' : `${DATA.services.length} tools`;
+    coreG.addEventListener('click', () => {
+      state.mode = 'start';
+      state.startSub = 'blueprint';
+      render();
+    });
+
+    // Draw Star Nodes across all visible rings
+    const orbRadii = [7.5, 9, 10.5, 12];
+    const pillLabelsToDraw = [];
+
+    DATA.nodes.forEach(n => {
+      if (n.row >= maxRows) return;
+      const pos = orbPos(n);
+      if (!pos) return;
+      const tColor = THREAD_MAP.get(n.thread)?.color || 'var(--primary)';
+      const r = orbRadii[n.row];
+      const isSel = isStory ? (activeStoryStep.nodeId === n.id) : (state.selectedId === n.id);
+      const isHov = !isStory && state.hoveredId === n.id;
+
+      let dimmed = false;
+      if (isStory) dimmed = !storyNodeIds.includes(n.id);
+      else {
+        const outThread = state.threadId !== 'all' && state.threadId !== n.thread;
+        const outHighlight = highlightSet && !highlightSet.includes(n.id);
+        dimmed = outThread || outHighlight;
+      }
+
+      const inActivePillar = !isStory && activeThreadId === n.thread;
+      const g = el('g', { class: `node-g ${dimmed ? 'dim' : ''}` }, nodesG);
+
+      // Orbiting tiny service satellites around Row 4 orbs!
+      if (n.row === 3 && !dimmed) {
+        const svcs = SERVICES_BY_NODE.get(n.id) || [];
+        const satCount = Math.min(svcs.length, 9);
+        for (let k = 0; k < satCount; k++) {
+          const sa = (k / satCount) * Math.PI * 2 + pos.ang;
+          const sx = pos.x + Math.cos(sa) * (r + 5.8);
+          const sy = pos.y + Math.sin(sa) * (r + 5.8);
+          const sat = el('circle', { cx: sx, cy: sy, r: isSel || inActivePillar ? 2 : 1.4, opacity: isSel || inActivePillar ? 0.9 : 0.48 }, g);
+          sat.style.fill = tColor;
+        }
+      }
+
+      // Outer selection / progress halo
+      if (isSel || isHov) {
+        const halo = el('circle', { cx: pos.x, cy: pos.y, r: r + 5.5, fill: 'none', 'stroke-width': 2, 'stroke-opacity': 0.55, filter: 'url(#orb-glow)' }, g);
+        halo.style.stroke = isStory ? 'var(--primary, #6366f1)' : tColor;
+      }
+
+      const prog = state.progress[n.id];
+      const orb = el('circle', {
+        cx: pos.x, cy: pos.y, r,
+        fill: isSel ? tColor : 'var(--card, #13161f)',
+        'stroke-width': isSel ? 2.2 : (inActivePillar ? 2 : 1.5),
+        filter: (isSel || isHov) ? 'url(#orb-glow)' : ''
+      }, g);
+      orb.style.stroke = prog === 'got' && !isStory ? 'var(--success, #22c55e)' : tColor;
+
+      // Inner glowing star core
+      if (!isSel) {
+        const inner = el('circle', { cx: pos.x, cy: pos.y, r: r * 0.42, opacity: inActivePillar ? 0.95 : 0.65 }, g);
+        inner.style.fill = tColor;
+      }
+
+      // Checkmark or Story Step number inside orb
+      if (isStory) {
+        const sIdx = story.steps.findIndex(st => st.nodeId === n.id);
+        if (sIdx !== -1) {
+          const num = el('text', {
+            x: pos.x, y: pos.y + 3.5, 'text-anchor': 'middle',
+            'font-size': 9.5, 'font-weight': 750,
+            fill: isSel ? '#fff' : 'var(--foreground, #f3f4f6)'
+          }, g);
+          num.textContent = String(sIdx + 1);
+          pillLabelsToDraw.push({ node: n, pos, color: tColor, prominent: isSel });
+        }
+      } else if (prog === 'got') {
+        const ck = el('text', {
+          x: pos.x, y: pos.y + 3.5, 'text-anchor': 'middle',
+          'font-size': 9.5, 'font-weight': 800,
+          fill: isSel ? '#fff' : 'var(--success, #22c55e)'
+        }, g);
+        ck.textContent = '✓';
+      }
+
+      // Decide which nodes show crisp floating pill labels (active pillar + hovered + highlighted blueprint!)
+      if (!isStory && (isSel || isHov || inActivePillar || (state.customBlueprintHighlight && !dimmed))) {
+        pillLabelsToDraw.push({ node: n, pos, color: tColor, prominent: isSel || isHov });
+      }
+
+      g.addEventListener('click', () => {
+        if (isStory) {
+          const idx = story.steps.findIndex(st => st.nodeId === n.id);
+          if (idx !== -1) { state.storyStep = idx; renderMain(); }
+          else selectNode(n.id, null, false);
+        } else selectNode(n.id, null, false);
+      });
+      if (!isStory) {
+        g.addEventListener('mouseenter', () => { state.hoveredId = n.id; renderConstellationSvg(svg); });
+        g.addEventListener('mouseleave', () => { state.hoveredId = null; renderConstellationSvg(svg); });
+      }
+    });
+
+    // Draw crisp frosted pill labels on top layer so text is 100% legible and never obscured!
+    pillLabelsToDraw.forEach(({ node, pos, color, prominent }) => {
+      const label = node.title;
+      const w = Math.max(58, label.length * 6.2 + 14);
+      const h = 18;
+      const rightSide = pos.x >= cx;
+      const bx = Math.max(8, Math.min(W - w - 8, rightSide ? pos.x + 15 : pos.x - w - 15));
+      const by = Math.max(8, Math.min(H - h - 8, pos.y - h / 2));
+
+      const rect = el('rect', { x: bx, y: by, width: w, height: h, rx: 9, class: 'const-label-bg' }, labelsG);
+      if (prominent) {
+        rect.style.stroke = color;
+        rect.setAttribute('stroke-width', '1.5');
+      }
+      const txt = el('text', {
+        x: bx + w / 2, y: by + 12.5,
+        'text-anchor': 'middle',
+        'font-size': prominent ? 10.2 : 9.5,
+        'font-weight': prominent ? 700 : 600,
+        fill: 'var(--card-foreground, var(--foreground, #f3f4f6))',
+        'pointer-events': 'none'
+      }, labelsG);
+      txt.textContent = label;
+    });
+  }
+
+  function renderActiveGraph(svg) {
+    if (state.graphView === 'constellation') renderConstellationSvg(svg);
+    else renderAtlasSvg(svg);
+  }
+
+  // ===== DYNAMIC GRID SVG GRAPH =====
   function renderAtlasSvg(svg) {
     const visiblePillars = getVisiblePillars();
     const layout = getLayout(visiblePillars);
@@ -925,7 +1305,7 @@
     syncHash();
   }
 
-  // ===== ATLAS MODE =====
+  // ===== ATLAS / MAP MODE =====
   function renderAtlasMode(main) {
     const activeThread = THREAD_MAP.get(state.threadId) || DATA.threads[0];
     const activeTrack = TRACK_MAP.get(state.trackId);
@@ -941,7 +1321,10 @@
             <span class="tag-pill">${state.customBlueprintHighlight ? 'My Blueprint' : (state.trackId !== 'all' ? esc(activeTrack.label) : (state.threadId === 'all' ? 'Big Idea' : esc(activeThread.name)))}</span>
             <span>${esc(bannerText)}</span>
           </div>
-          <div class="graph-hint">${visiblePillars.length > 5 ? `Scroll ↔ for all ${visiblePillars.length} pillars` : `${visiblePillars.length} focused pillars`}</div>
+          <div class="view-switch" role="group" aria-label="Graph layout view">
+            <button class="${state.graphView === 'constellation' ? 'active' : ''}" data-gview="constellation">✦ Constellation</button>
+            <button class="${state.graphView === 'grid' ? 'active' : ''}" data-gview="grid">⊞ Grid</button>
+          </div>
         </div>
         <div class="graph-scroll">
           <svg id="atlas-svg" role="img" aria-label="Groundwork interactive software foundations map"></svg>
@@ -950,7 +1333,12 @@
       <div class="card inspector" id="inspector"></div>
     `;
 
-    renderAtlasSvg(document.getElementById('atlas-svg'));
+    main.querySelectorAll('[data-gview]').forEach(btn => btn.addEventListener('click', () => {
+      state.graphView = btn.dataset.gview;
+      renderAtlasMode(main);
+    }));
+
+    renderActiveGraph(document.getElementById('atlas-svg'));
     renderInspector(document.getElementById('inspector'));
   }
 
@@ -1291,8 +1679,14 @@
             <span class="tag-pill">Story</span>
             <span><strong>${esc(story.title)}:</strong> ${esc(story.tagline)}</span>
           </div>
-          <div class="story-step-pills">
-            ${story.steps.map((_, i) => `<button class="story-step-btn ${i === state.storyStep ? 'active' : (i < state.storyStep ? 'done' : '')}" data-sstep="${i}">${i + 1}</button>`).join('')}
+          <div class="btn-row">
+            <div class="view-switch">
+              <button class="${state.graphView === 'constellation' ? 'active' : ''}" data-gview="constellation">✦ Constellation</button>
+              <button class="${state.graphView === 'grid' ? 'active' : ''}" data-gview="grid">⊞ Grid</button>
+            </div>
+            <div class="story-step-pills">
+              ${story.steps.map((_, i) => `<button class="story-step-btn ${i === state.storyStep ? 'active' : (i < state.storyStep ? 'done' : '')}" data-sstep="${i}">${i + 1}</button>`).join('')}
+            </div>
           </div>
         </div>
         <div class="graph-scroll"><svg id="atlas-svg" role="img" aria-label="Story walkthrough path"></svg></div>
@@ -1320,8 +1714,12 @@
       </div>
     `;
 
-    renderAtlasSvg(document.getElementById('atlas-svg'));
-    setTimeout(() => scrollNodeIntoView(step.nodeId), 20);
+    main.querySelectorAll('[data-gview]').forEach(btn => btn.addEventListener('click', () => {
+      state.graphView = btn.dataset.gview;
+      renderStoryMode(main);
+    }));
+    renderActiveGraph(document.getElementById('atlas-svg'));
+    if (state.graphView === 'grid') setTimeout(() => scrollNodeIntoView(step.nodeId), 20);
 
     main.querySelectorAll('[data-sstep]').forEach(b => b.addEventListener('click', () => { state.storyStep = Number(b.dataset.sstep); renderStoryMode(main); syncHash(); }));
     document.getElementById('story-prev')?.addEventListener('click', () => { if (state.storyStep > 0) { state.storyStep--; renderStoryMode(main); syncHash(); } });

@@ -365,6 +365,68 @@ html, body {
   user-select: none;
 }
 
+.view-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--secondary, rgba(128,128,128,0.12));
+  border: 1px solid var(--border, rgba(128,128,128,0.26));
+}
+
+.view-switch button {
+  padding: 3px 9px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground, #888);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-switch button.active {
+  background: var(--primary, #6366f1);
+  color: var(--primary-foreground, #fff);
+}
+
+@keyframes pulseRing {
+  0%, 100% { opacity: 0.22; transform: scale(1); }
+  50% { opacity: 0.52; transform: scale(1.06); }
+}
+
+.core-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulseRing 3.4s ease-in-out infinite;
+}
+
+.const-label-bg {
+  fill: var(--card, #13161f);
+  fill-opacity: 0.9;
+  stroke: var(--border, rgba(128,128,128,0.3));
+  stroke-width: 1;
+}
+
+.const-pillar-lbl {
+  font-size: 9.8px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.const-ring-lbl {
+  fill: var(--muted-foreground, #9ca3af);
+  font-size: 8.4px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .band-bg { fill: var(--secondary, rgba(128,128,128,0.06)); opacity: 0.45; }
 .band-label { fill: var(--muted-foreground, #9ca3af); font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .band-sub { fill: var(--muted-foreground, #9ca3af); font-size: 9.4px; opacity: 0.72; }
