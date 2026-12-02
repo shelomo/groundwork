@@ -19,12 +19,12 @@ ${css}
 </head>
 <body>
 <div class="app">
-  <div id="welcome-slot"></div>
-  <div class="nav-bar" id="nav-bar"></div>
-  <div class="sub-bar" id="sub-bar"></div>
+  <div class="top-bar" id="top-bar"></div>
   <div class="buzzword-banner" id="buzzword-banner"></div>
-  <div id="main-content" style="display:flex;flex-direction:column;gap:11px;"></div>
+  <div id="main-content" style="display:flex;flex-direction:column;gap:12px;"></div>
+  <div id="dock-slot"></div>
   <div class="meta-footer" id="meta-footer"></div>
+  <div id="cmdk-slot"></div>
 </div>
 <script>
 ${dataJs}
@@ -37,4 +37,4 @@ ${appJs}
 `;
 
 fs.writeFileSync(path.join(dir, 'standalone.html'), standalone, 'utf8');
-console.log('Built dev-atlas/standalone.html (' + standalone.length + ' bytes)');
+console.log('Built groundwork/standalone.html (' + standalone.length + ' bytes)');

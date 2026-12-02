@@ -70,47 +70,25 @@
         radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--chart-6) 8%, transparent), transparent 40%),
         var(--background);
       min-height: 100%;
-      padding: 24px 16px 48px;
+      padding: 18px 16px 56px;
     }
 
     .web-container {
       max-width: 900px;
       margin: 0 auto;
     }
-
-    .web-header {
-      margin-bottom: 18px;
-    }
-
-    .web-header h1 {
-      margin: 0 0 4px 0;
-      font-size: 22px;
-      font-weight: 750;
-      letter-spacing: -0.02em;
-    }
-
-    .web-header p {
-      margin: 0;
-      color: var(--muted-foreground);
-      font-size: 13.5px;
-    }
   </style>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="web-shell">
   <div class="web-container">
-    <header class="web-header">
-      <h1>Groundwork</h1>
-      <p>Software foundations for builders in the AI era — from variables, security, testing, and mobile to 59+ real-world services, interactive labs, and copyable AI guardrails.</p>
-    </header>
-
     <main class="app">
-      <div id="welcome-slot"></div>
-      <div class="nav-bar" id="nav-bar"></div>
-      <div class="sub-bar" id="sub-bar"></div>
+      <div class="top-bar" id="top-bar"></div>
       <div class="buzzword-banner" id="buzzword-banner"></div>
-      <div id="main-content" style="display:flex;flex-direction:column;gap:11px;"></div>
+      <div id="main-content" style="display:flex;flex-direction:column;gap:12px;"></div>
+      <div id="dock-slot"></div>
       <div class="meta-footer" id="meta-footer"></div>
+      <div id="cmdk-slot"></div>
     </main>
   </div>
 
