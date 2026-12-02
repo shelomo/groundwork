@@ -434,6 +434,55 @@ html, body {
   pointer-events: none;
 }
 
+.zoom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 6px 0 4px 0;
+  border-top: 1px solid var(--border, rgba(128,128,128,0.14));
+  margin-top: 4px;
+}
+
+.zoom-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.z-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3.5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border, rgba(128,128,128,0.26));
+  background: transparent;
+  color: var(--muted-foreground, #9ca3af);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.z-crumb:hover {
+  color: var(--foreground, inherit);
+  border-color: var(--primary, #6366f1);
+}
+
+.z-crumb.active {
+  background: var(--secondary, rgba(128,128,128,0.2));
+  color: var(--foreground, inherit);
+  border-color: var(--primary, #6366f1);
+}
+
+.z-sep {
+  color: var(--muted-foreground, #888);
+  font-size: 11px;
+}
+
 .band-bg { fill: var(--secondary, rgba(128,128,128,0.06)); opacity: 0.45; }
 .band-label { fill: var(--muted-foreground, #9ca3af); font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .band-sub { fill: var(--muted-foreground, #9ca3af); font-size: 9.4px; opacity: 0.72; }
@@ -2821,6 +2870,7 @@ window.ATLAS_DATA = {
   const state = {
     mode: 'atlas',            // 'atlas' | 'start' | 'story' | 'quiz' | 'catalog' | 'studio'
     graphView: 'constellation', // 'constellation' | 'grid'
+    zoomLevel: 'galaxy',        // 'galaxy' | 'pillar' | 'services'
     startSub: 'blueprint',    // 'blueprint' | 'day0' | 'triage'
     quizSub: 'quiz',          // 'quiz' | 'challenge' | 'mastery'
     catalogSub: 'services',   // 'services' | 'compare' | 'glossary'
@@ -3494,7 +3544,10 @@ window.ATLAS_DATA = {
       pl.textContent = p.name;
       pl.addEventListener('click', () => {
         const first = DATA.nodes.find(n => n.thread === p.id && n.row === 0);
-        if (first) selectNode(first.id, null, false);
+        if (first) {
+          state.zoomLevel = 'pillar';
+          selectNode(first.id, null, false);
+        }
       });
     });
 
@@ -3661,7 +3714,19 @@ window.ATLAS_DATA = {
           const idx = story.steps.findIndex(st => st.nodeId === n.id);
           if (idx !== -1) { state.storyStep = idx; renderMain(); }
           else selectNode(n.id, null, false);
-        } else selectNode(n.id, null, false);
+        } else {
+          // Clicking a Row 4 Services orb zooms straight into the Service Solar System!
+          // Clicking an already-selected Row 1-3 orb zooms into that Pillar!
+          if (n.row === 3) {
+            state.zoomLevel = 'services';
+            selectNode(n.id, null, false);
+          } else if (state.selectedId === n.id) {
+            state.zoomLevel = 'pillar';
+            render();
+          } else {
+            selectNode(n.id, null, false);
+          }
+        }
       });
       if (!isStory) {
         g.addEventListener('mouseenter', () => { state.hoveredId = n.id; renderConstellationSvg(svg); });
@@ -3695,9 +3760,368 @@ window.ATLAS_DATA = {
     });
   }
 
+  // ===== ZOOM LEVEL 2: PILLAR LADDER + FULL RADIAL SERVICE FAN =====
+  function renderPillarZoomSvg(svg) {
+    const currNode = NODE_MAP.get(state.selectedId) || DATA.nodes[0];
+    const thread = THREAD_MAP.get(currNode.thread) || PILLARS[0];
+    const ladder = DATA.nodes.filter(n => n.thread === thread.id).sort((a, b) => a.row - b.row);
+    const svcNode = ladder[3];
+    const svcs = svcNode ? (SERVICES_BY_NODE.get(svcNode.id) || []) : [];
+    const color = thread.color;
+
+    const W = 700, H = 452;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.width = '100%';
+    svg.style.minWidth = '560px';
+    svg.style.height = '452px';
+    svg.innerHTML = '';
+
+    const defs = el('defs', {}, svg);
+    const glowF = el('filter', { id: 'p-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
+    el('feGaussianBlur', { stdDeviation: '3.2', result: 'blur' }, glowF);
+    const merge = el('feMerge', {}, glowF);
+    el('feMergeNode', { in: 'blur' }, merge);
+    el('feMergeNode', { in: 'SourceGraphic' }, merge);
+
+    const bgG = el('g', {}, svg);
+    const edgesG = el('g', {}, svg);
+    const animG = el('g', {}, svg);
+    const nodesG = el('g', {}, svg);
+
+    // Subtle atmospheric dots
+    for (let i = 0; i < 28; i++) {
+      el('circle', {
+        cx: ((i * 193 + 31) % 676) + 12,
+        cy: ((i * 137 + 19) % 428) + 12,
+        r: i % 3 === 0 ? 1.1 : 0.7,
+        fill: 'var(--muted-foreground, #9ca3af)',
+        opacity: 0.14
+      }, bgG);
+    }
+
+    // Column stage labels
+    const stages = [
+      { x: 64, t: '1 · BASICS' },
+      { x: 184, t: '2 · APP' },
+      { x: 304, t: '3 · SYSTEMS' },
+      { x: 424, t: '4 · HUB' },
+      { x: 586, t: `SERVICES (${svcs.length})` }
+    ];
+    stages.forEach(s => {
+      const lbl = el('text', { x: s.x, y: 20, 'text-anchor': 'middle', class: 'const-ring-lbl' }, bgG);
+      lbl.textContent = s.t;
+    });
+
+    // Horizontal backbone positions for the 4 altitude orbs
+    const spineY = 226;
+    const ladderPos = ladder.map((n, i) => ({ node: n, x: 64 + i * 120, y: spineY }));
+
+    // Backbone glowing ray + traveling pulse
+    const spineId = 'pillar-spine';
+    const spinePath = el('path', {
+      id: spineId,
+      d: `M ${ladderPos[0].x} ${spineY} L ${ladderPos[ladderPos.length - 1].x} ${spineY}`,
+      fill: 'none', 'stroke-width': 2.5, 'stroke-opacity': 0.85, filter: 'url(#p-glow)'
+    }, edgesG);
+    spinePath.style.stroke = color;
+
+    const pulse = el('circle', { r: 3.2, filter: 'url(#p-glow)' }, animG);
+    pulse.style.fill = color;
+    const am = el('animateMotion', { dur: '2.6s', repeatCount: 'indefinite' }, pulse);
+    el('mpath', { href: `#${spineId}` }, am);
+
+    // Cross-pillar portal nodes (connected nodes from OTHER pillars!)
+    const connectedIds = new Set();
+    DATA.edges.forEach(([a, b]) => {
+      const na = NODE_MAP.get(a), nb = NODE_MAP.get(b);
+      if (!na || !nb || na.thread === nb.thread) return;
+      if (na.thread === thread.id) connectedIds.add(nb.id);
+      if (nb.thread === thread.id) connectedIds.add(na.id);
+    });
+    const portals = Array.from(connectedIds).map(id => NODE_MAP.get(id)).filter(Boolean).slice(0, 4);
+    portals.forEach((pn, idx) => {
+      const px = 115 + idx * 105;
+      const py = idx % 2 === 0 ? 64 : 388;
+      const anchor = ladderPos[Math.min(pn.row, ladderPos.length - 1)];
+      const pColor = THREAD_MAP.get(pn.thread)?.color || 'var(--muted-foreground)';
+
+      const curve = el('path', {
+        d: `M ${anchor.x} ${anchor.y} Q ${(anchor.x + px) / 2} ${(anchor.y + py) / 2} ${px} ${py}`,
+        fill: 'none', 'stroke-width': 1.2, 'stroke-dasharray': '4 4', 'stroke-opacity': 0.55
+      }, edgesG);
+      curve.style.stroke = pColor;
+
+      const pg = el('g', { class: 'node-g' }, nodesG);
+      const pw = Math.max(88, pn.title.length * 6.2 + 24);
+      const rect = el('rect', { x: px - pw / 2, y: py - 12, width: pw, height: 24, rx: 12, class: 'const-label-bg' }, pg);
+      rect.style.stroke = pColor;
+      const t = el('text', { x: px, y: py + 3.5, 'text-anchor': 'middle', 'font-size': 9.8, 'font-weight': 600, fill: 'var(--foreground, #eee)', 'pointer-events': 'none' }, pg);
+      t.textContent = `↔ ${pn.title}`;
+      pg.addEventListener('click', () => {
+        state.zoomLevel = 'pillar';
+        selectNode(pn.id, null, false);
+      });
+    });
+
+    // Fan ALL real-world services cleanly on the right side!
+    const hubPos = ladderPos[3];
+    const svcCount = svcs.length;
+    const topY = 44, botY = 426;
+    const stepY = svcCount > 1 ? (botY - topY) / (svcCount - 1) : 0;
+
+    svcs.forEach((s, idx) => {
+      const sy = svcCount === 1 ? spineY : topY + idx * stepY;
+      // Subtle gentle curve outward in X for orbital beauty
+      const norm = svcCount > 1 ? (idx / (svcCount - 1)) * 2 - 1 : 0;
+      const sx = 528 - Math.round((1 - norm * norm) * 18);
+      const isActiveSvc = state.selectedId === svcNode.id && state.selectedServiceId === s.id;
+      const midX = (hubPos.x + sx) / 2;
+
+      const edge = el('path', {
+        d: `M ${hubPos.x} ${hubPos.y} C ${midX} ${hubPos.y}, ${midX} ${sy}, ${sx} ${sy}`,
+        fill: 'none',
+        'stroke-width': isActiveSvc ? 2.4 : 1.3,
+        'stroke-opacity': isActiveSvc ? 0.95 : 0.42,
+        filter: isActiveSvc ? 'url(#p-glow)' : ''
+      }, edgesG);
+      edge.style.stroke = color;
+
+      const sg = el('g', { class: 'node-g' }, nodesG);
+      if (isActiveSvc) {
+        const hl = el('circle', { cx: sx, cy: sy, r: 10.5, fill: 'none', 'stroke-width': 1.8, 'stroke-opacity': 0.55, filter: 'url(#p-glow)' }, sg);
+        hl.style.stroke = color;
+      }
+      const dot = el('circle', {
+        cx: sx, cy: sy, r: isActiveSvc ? 6.5 : 5,
+        fill: isActiveSvc ? color : 'var(--card, #13161f)',
+        'stroke-width': 1.8
+      }, sg);
+      dot.style.stroke = color;
+
+      const labelBox = el('rect', {
+        x: sx + 11, y: sy - 12, width: 158, height: 24, rx: 7,
+        class: 'const-label-bg',
+        'stroke-width': isActiveSvc ? 1.6 : 1
+      }, sg);
+      if (isActiveSvc) labelBox.style.stroke = color;
+
+      const stxt = el('text', {
+        x: sx + 19, y: sy + 3.5,
+        'font-size': 10.2, 'font-weight': isActiveSvc ? 700 : 600,
+        fill: 'var(--card-foreground, var(--foreground, #f3f4f6))',
+        'pointer-events': 'none'
+      }, sg);
+      stxt.textContent = s.name.length > 23 ? s.name.slice(0, 22) + '…' : s.name;
+
+      sg.addEventListener('click', () => {
+        state.zoomLevel = 'services';
+        selectNode(svcNode.id, s.id, false);
+      });
+    });
+
+    // Draw the 4 Altitude Orbs along the horizontal spine
+    ladderPos.forEach(({ node, x, y }, i) => {
+      const isSel = state.selectedId === node.id;
+      const r = i === 3 ? 17 : 14;
+      const g = el('g', { class: 'node-g' }, nodesG);
+
+      if (isSel) {
+        const halo = el('circle', { cx: x, cy: y, r: r + 7, fill: 'none', 'stroke-width': 2.2, 'stroke-opacity': 0.55, filter: 'url(#p-glow)' }, g);
+        halo.style.stroke = color;
+      }
+
+      const orb = el('circle', {
+        cx: x, cy: y, r,
+        fill: isSel ? color : 'var(--card, #13161f)',
+        'stroke-width': isSel ? 2.4 : 2,
+        filter: isSel ? 'url(#p-glow)' : ''
+      }, g);
+      orb.style.stroke = color;
+
+      const num = el('text', {
+        x, y: y + 4, 'text-anchor': 'middle',
+        'font-size': 11, 'font-weight': 750,
+        fill: isSel ? '#fff' : color, 'pointer-events': 'none'
+      }, g);
+      num.textContent = String(i + 1);
+
+      const lblY = y + r + 18;
+      const t1 = el('text', { x, y: lblY, 'text-anchor': 'middle', class: 'node-title', 'font-size': 11 }, g);
+      t1.textContent = node.title;
+      const t2 = el('text', { x, y: lblY + 13, 'text-anchor': 'middle', class: 'node-sub', 'font-size': 9.2 }, g);
+      t2.textContent = i === 3 ? 'Click to zoom in ⊕' : node.sub;
+
+      g.addEventListener('click', () => {
+        if (i === 3) {
+          state.zoomLevel = 'services';
+          selectNode(node.id, null, false);
+        } else {
+          selectNode(node.id, null, false);
+        }
+      });
+    });
+  }
+
+  // ===== ZOOM LEVEL 3: SERVICE SOLAR SYSTEM (ALL INDIVIDUAL SERVICES ORBITING!) =====
+  function renderServiceSolarSvg(svg) {
+    const currNode = NODE_MAP.get(state.selectedId) || DATA.nodes[0];
+    const thread = THREAD_MAP.get(currNode.thread) || PILLARS[0];
+    const svcNode = DATA.nodes.find(n => n.thread === thread.id && n.row === 3) || currNode;
+    const svcs = SERVICES_BY_NODE.get(svcNode.id) || [];
+    const activeSvc = svcs.find(s => s.id === state.selectedServiceId) || svcs[0] || null;
+    const color = thread.color;
+
+    const W = 700, H = 452;
+    const cx = 350, cy = 228;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.width = '100%';
+    svg.style.minWidth = '560px';
+    svg.style.height = '452px';
+    svg.innerHTML = '';
+
+    const defs = el('defs', {}, svg);
+    const glowF = el('filter', { id: 's-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' }, defs);
+    el('feGaussianBlur', { stdDeviation: '3.6', result: 'blur' }, glowF);
+    const merge = el('feMerge', {}, glowF);
+    el('feMergeNode', { in: 'blur' }, merge);
+    el('feMergeNode', { in: 'SourceGraphic' }, merge);
+
+    const sunGrad = el('radialGradient', { id: 'sun-aura', cx: '50%', cy: '50%', r: '50%' }, defs);
+    const g1 = el('stop', { offset: '0%', 'stop-opacity': '0.32' }, sunGrad);
+    g1.style.stopColor = color;
+    const g2 = el('stop', { offset: '100%', 'stop-opacity': '0' }, sunGrad);
+    g2.style.stopColor = color;
+
+    const bgG = el('g', {}, svg);
+    const edgesG = el('g', {}, svg);
+    const animG = el('g', {}, svg);
+    const nodesG = el('g', {}, svg);
+
+    for (let i = 0; i < 32; i++) {
+      el('circle', {
+        cx: ((i * 211 + 27) % 676) + 12,
+        cy: ((i * 149 + 17) % 428) + 12,
+        r: i % 3 === 0 ? 1.15 : 0.7,
+        fill: 'var(--muted-foreground, #9ca3af)',
+        opacity: 0.14
+      }, bgG);
+    }
+
+    el('circle', { cx, cy, r: 112, fill: 'url(#sun-aura)' }, bgG);
+
+    const orbitRx = 236, orbitRy = 166;
+    el('ellipse', {
+      cx, cy, rx: orbitRx, ry: orbitRy,
+      fill: 'none', stroke: 'var(--border, rgba(128,128,128,0.28))',
+      'stroke-width': 1.2, 'stroke-dasharray': '4 5'
+    }, bgG);
+
+    const headerLbl = el('text', { x: cx, y: 20, 'text-anchor': 'middle', class: 'const-ring-lbl' }, bgG);
+    headerLbl.textContent = `${thread.name.toUpperCase()} · CLICK ANY ORBITING SERVICE TO INSPECT & COMPARE`;
+
+    if (!activeSvc) {
+      const empty = el('text', { x: cx, y: cy, 'text-anchor': 'middle', class: 'node-title' }, nodesG);
+      empty.textContent = 'No services yet — click "+ Add tool" below!';
+      return;
+    }
+
+    // Orbiting peer services
+    const others = svcs.filter(s => s.id !== activeSvc.id);
+    const count = others.length;
+    const step = count > 0 ? (Math.PI * 2) / count : 0;
+    const startAngle = -Math.PI / 2 + (count % 2 === 0 ? step / 2 : 0);
+
+    others.forEach((s, i) => {
+      const ang = startAngle + i * step;
+      const px = cx + Math.cos(ang) * orbitRx;
+      const py = cy + Math.sin(ang) * orbitRy;
+      const edgeId = `svc-orbit-${i}`;
+
+      const line = el('path', {
+        id: edgeId,
+        d: `M ${cx} ${cy} L ${px} ${py}`,
+        fill: 'none', 'stroke-width': 1.3, 'stroke-dasharray': '3 4', 'stroke-opacity': 0.35
+      }, edgesG);
+      line.style.stroke = color;
+
+      // Subtle orbiting pill card for each peer service!
+      const g = el('g', { class: 'node-g' }, nodesG);
+      const w = 138, h = 40;
+      const bx = Math.max(8, Math.min(W - w - 8, px - w / 2));
+      const by = Math.max(28, Math.min(H - h - 8, py - h / 2));
+
+      const card = el('rect', {
+        x: bx, y: by, width: w, height: h, rx: 9,
+        class: 'const-label-bg', 'stroke-width': 1.25
+      }, g);
+      card.style.stroke = `color-mix(in srgb, ${color} 55%, var(--border, #444))`;
+
+      const dot = el('circle', { cx: bx + 11, cy: by + 14, r: 3.5 }, g);
+      dot.style.fill = color;
+
+      const t1 = el('text', { x: bx + 20, y: by + 17.5, class: 'node-title', 'font-size': 10.6 }, g);
+      t1.textContent = s.name.length > 18 ? s.name.slice(0, 17) + '…' : s.name;
+
+      const t2 = el('text', { x: bx + 11, y: by + 31.5, class: 'node-sub', 'font-size': 8.9 }, g);
+      t2.textContent = s.category;
+
+      g.addEventListener('click', () => {
+        state.selectedId = svcNode.id;
+        state.selectedServiceId = s.id;
+        renderMain();
+      });
+    });
+
+    // Animated orbit pulse on first spoke
+    if (others.length) {
+      const pulse = el('circle', { r: 2.8, filter: 'url(#s-glow)' }, animG);
+      pulse.style.fill = color;
+      const am = el('animateMotion', { dur: '2.4s', repeatCount: 'indefinite' }, pulse);
+      el('mpath', { href: '#svc-orbit-0' }, am);
+    }
+
+    // Central Glowing Sun: Selected Service!
+    const sunG = el('g', {}, nodesG);
+    const pRing = el('circle', { cx, cy, r: 66, fill: 'none', 'stroke-width': 1.6, class: 'core-pulse' }, sunG);
+    pRing.style.stroke = color;
+    const sun = el('circle', {
+      cx, cy, r: 56,
+      fill: 'var(--card, #13161f)',
+      'stroke-width': 2.6,
+      filter: 'url(#s-glow)'
+    }, sunG);
+    sun.style.stroke = color;
+
+    const catLbl = el('text', {
+      x: cx, y: cy - 16, 'text-anchor': 'middle',
+      'font-size': 8.5, 'font-weight': 750, 'letter-spacing': '0.06em',
+      'text-transform': 'uppercase'
+    }, sunG);
+    catLbl.style.fill = color;
+    catLbl.textContent = activeSvc.category.toUpperCase();
+
+    // Wrap service name cleanly across 1 or 2 lines inside the center sun
+    const words = activeSvc.name.split(' ');
+    const l1 = words.length > 2 ? words.slice(0, 2).join(' ') : activeSvc.name;
+    const l2 = words.length > 2 ? words.slice(2).join(' ') : '';
+    const st1 = el('text', { x: cx, y: cy + (l2 ? 1 : 5), 'text-anchor': 'middle', class: 'node-title', 'font-size': 12.2 }, sunG);
+    st1.textContent = l1;
+    if (l2) {
+      const st2 = el('text', { x: cx, y: cy + 15, 'text-anchor': 'middle', class: 'node-title', 'font-size': 11.2 }, sunG);
+      st2.textContent = l2;
+    }
+    const tag = el('text', { x: cx, y: cy + (l2 ? 30 : 22), 'text-anchor': 'middle', class: 'node-sub', 'font-size': 8.6 }, sunG);
+    tag.textContent = activeSvc.tag.length > 22 ? activeSvc.tag.slice(0, 21) + '…' : activeSvc.tag;
+  }
+
   function renderActiveGraph(svg) {
-    if (state.graphView === 'constellation') renderConstellationSvg(svg);
-    else renderAtlasSvg(svg);
+    if (state.graphView === 'constellation') {
+      if (state.mode === 'story' || state.zoomLevel === 'galaxy') renderConstellationSvg(svg);
+      else if (state.zoomLevel === 'pillar') renderPillarZoomSvg(svg);
+      else renderServiceSolarSvg(svg);
+    } else {
+      renderAtlasSvg(svg);
+    }
   }
 
   // ===== DYNAMIC GRID SVG GRAPH =====
@@ -4046,6 +4470,34 @@ window.ATLAS_DATA = {
       ? 'Highlighting the exact nodes needed for YOUR custom Blueprint stack.'
       : (state.trackId !== 'all' ? activeTrack.desc : (state.lang === 'analogy' ? activeThread.ahaAnalogy : activeThread.aha));
 
+    const currNode = NODE_MAP.get(state.selectedId) || DATA.nodes[0];
+    const currThread = THREAD_MAP.get(currNode.thread) || PILLARS[0];
+    const svcNodeForThread = DATA.nodes.find(n => n.thread === currThread.id && n.row === 3);
+    const svcCountForThread = svcNodeForThread ? (SERVICES_BY_NODE.get(svcNodeForThread.id) || []).length : 0;
+
+    const zoomBarHtml = state.graphView === 'constellation' ? `
+      <div class="zoom-bar">
+        <div class="zoom-crumbs">
+          <button class="z-crumb ${state.zoomLevel === 'galaxy' ? 'active' : ''}" data-zoom="galaxy">✦ Galaxy (${visiblePillars.length} Pillars)</button>
+          <span class="z-sep">›</span>
+          <button class="z-crumb ${state.zoomLevel === 'pillar' ? 'active' : ''}" data-zoom="pillar">
+            <span class="dot" style="background:${currThread.color}"></span>${esc(currThread.name)} Ladder
+          </button>
+          ${!state.hideCloud ? `
+            <span class="z-sep">›</span>
+            <button class="z-crumb ${state.zoomLevel === 'services' ? 'active' : ''}" data-zoom="services">
+              ◎ ${svcCountForThread} Services
+            </button>
+          ` : ''}
+        </div>
+        <div class="btn-row">
+          ${state.zoomLevel !== 'galaxy' ? `<button class="z-crumb" id="zoom-out-btn">⊖ Zoom Out</button>` : ''}
+          ${state.zoomLevel === 'galaxy' ? `<button class="z-crumb active" id="zoom-in-btn">⊕ Zoom into ${esc(currThread.name)}</button>` : ''}
+          ${state.zoomLevel === 'pillar' && !state.hideCloud ? `<button class="z-crumb active" id="zoom-in-btn">⊕ Zoom into ${svcCountForThread} Services</button>` : ''}
+        </div>
+      </div>
+    ` : '';
+
     main.innerHTML = `
       <div class="card">
         <div class="graph-header">
@@ -4058,6 +4510,7 @@ window.ATLAS_DATA = {
             <button class="${state.graphView === 'grid' ? 'active' : ''}" data-gview="grid">⊞ Grid</button>
           </div>
         </div>
+        ${zoomBarHtml}
         <div class="graph-scroll">
           <svg id="atlas-svg" role="img" aria-label="Groundwork interactive software foundations map"></svg>
         </div>
@@ -4069,6 +4522,30 @@ window.ATLAS_DATA = {
       state.graphView = btn.dataset.gview;
       renderAtlasMode(main);
     }));
+    main.querySelectorAll('[data-zoom]').forEach(btn => btn.addEventListener('click', () => {
+      state.zoomLevel = btn.dataset.zoom;
+      if (state.zoomLevel === 'services' && svcNodeForThread) {
+        state.selectedId = svcNodeForThread.id;
+        const svcs = SERVICES_BY_NODE.get(svcNodeForThread.id) || [];
+        if (svcs.length && !svcs.some(s => s.id === state.selectedServiceId)) state.selectedServiceId = svcs[0].id;
+      }
+      renderAtlasMode(main);
+    }));
+    document.getElementById('zoom-in-btn')?.addEventListener('click', () => {
+      if (state.zoomLevel === 'galaxy') state.zoomLevel = 'pillar';
+      else if (state.zoomLevel === 'pillar' && svcNodeForThread) {
+        state.zoomLevel = 'services';
+        state.selectedId = svcNodeForThread.id;
+        const svcs = SERVICES_BY_NODE.get(svcNodeForThread.id) || [];
+        if (svcs.length && !svcs.some(s => s.id === state.selectedServiceId)) state.selectedServiceId = svcs[0].id;
+      }
+      renderAtlasMode(main);
+    });
+    document.getElementById('zoom-out-btn')?.addEventListener('click', () => {
+      if (state.zoomLevel === 'services') state.zoomLevel = 'pillar';
+      else state.zoomLevel = 'galaxy';
+      renderAtlasMode(main);
+    });
 
     renderActiveGraph(document.getElementById('atlas-svg'));
     renderInspector(document.getElementById('inspector'));
@@ -4216,7 +4693,13 @@ window.ATLAS_DATA = {
     if (hasCustomLab) renderInteractiveLab(node, document.getElementById('live-lab-slot'));
 
     box.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => selectNode(b.dataset.jump, null, false)));
-    box.querySelectorAll('[data-svc]').forEach(b => b.addEventListener('click', () => { state.selectedServiceId = b.dataset.svc; renderInspector(box); syncHash(); }));
+    box.querySelectorAll('[data-svc]').forEach(b => b.addEventListener('click', () => {
+      state.selectedServiceId = b.dataset.svc;
+      const svgEl = document.getElementById('atlas-svg');
+      if (svgEl) renderActiveGraph(svgEl);
+      renderInspector(box);
+      syncHash();
+    }));
     document.getElementById('quick-add-svc')?.addEventListener('click', () => { state.mode = 'studio'; state.studioTab = 'service'; render(); });
     box.querySelectorAll('[data-demo-idx]').forEach(b => b.addEventListener('click', () => { state.demoIdx = Number(b.dataset.demoIdx); renderInspector(box); }));
     box.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => toggleProgress(node.id, b.dataset.prog)));
