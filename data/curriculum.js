@@ -5,26 +5,34 @@
 
 window.ATLAS_DATA = {
   meta: {
-    version: '2026.4',
+    version: '2026.5',
     lastReviewed: '2026-12-02'
   },
 
   tracks: [
     {
       id: 'all',
-      label: 'All Pillars (8)',
-      desc: 'Full 8-pillar, 4-altitude map spanning code basics, security, testing, mobile, AI, and cloud.',
+      label: 'All Pillars (9)',
+      desc: 'Full 9-pillar, 4-altitude map spanning code basics, networking/VPC, security, testing, mobile, AI, and AWS/Azure/GCP.',
       focusThreads: null,
       hideCloudByDefault: false,
       highlightNodes: null
     },
     {
+      id: 'cloud-architect',
+      label: 'AWS / Azure / GCP Cloud',
+      desc: 'Cloud Rosetta Stone focus: networking (DNS/CDN/VPC/IaC), databases, serverless/K8s, queues, IAM, and observability across all 3 clouds.',
+      focusThreads: ['infra', 'state', 'shape', 'logic', 'flow', 'security', 'ops'],
+      hideCloudByDefault: false,
+      highlightNodes: ['net-basics', 'net-routing', 'net-vpc', 'svc-infra', 'sys-db', 'svc-db', 'sys-files', 'svc-files', 'sys-compute', 'svc-compute', 'sys-queues', 'svc-flow', 'sys-sec', 'svc-sec', 'sys-ops', 'svc-ops']
+    },
+    {
       id: 'beginner',
       label: 'Complete Beginner',
-      desc: 'Calm mode: starts on Rows 1–2 (Code Basics & App Mechanics) and hides the 59 cloud tools until you are ready.',
-      focusThreads: ['state', 'shape', 'logic', 'flow', 'mobile', 'security', 'testing', 'ops'],
+      desc: 'Calm mode: starts on Rows 1–2 (Code Basics & App Mechanics) and hides cloud tools until you are ready.',
+      focusThreads: ['state', 'shape', 'logic', 'flow', 'mobile', 'security', 'testing', 'infra', 'ops'],
       hideCloudByDefault: true,
-      highlightNodes: ['var', 'types', 'func', 'async', 'ui-basics', 'sec-basics', 'test-basics', 'ops-basics', 'ui-state', 'api-routes', 'test-app']
+      highlightNodes: ['var', 'types', 'func', 'async', 'ui-basics', 'sec-basics', 'test-basics', 'net-basics', 'ops-basics', 'ui-state', 'api-routes', 'test-app']
     },
     {
       id: 'builder',
@@ -355,8 +363,8 @@ window.ATLAS_DATA = {
       id: 'all',
       name: 'All Pillars',
       color: 'var(--primary, #6366f1)',
-      aha: '8 core technology pillars repeat from 1 line of code to production systems — and you can add your own anytime.',
-      ahaAnalogy: 'Every piece of tech—from variables and mobile screens to security and testing—scales up from simple everyday habits.'
+      aha: '9 core technology pillars repeat from 1 line of code to AWS, Azure & GCP — and you can add your own anytime.',
+      ahaAnalogy: 'Every piece of tech—from variables and DNS to security, mobile, and big-cloud services—scales up from simple everyday habits.'
     },
     {
       id: 'state',
@@ -408,6 +416,13 @@ window.ATLAS_DATA = {
       ahaAnalogy: 'From sketching one room on paper to modular blueprints that adapt cleanly to phones, tablets, and desktops.'
     },
     {
+      id: 'infra',
+      name: 'Network & Infra',
+      color: 'var(--warning, #f59e0b)',
+      aha: 'IPs & ports on localhost scale into global DNS, CDNs, load balancers, private cloud VPCs, and Infrastructure as Code.',
+      ahaAnalogy: 'From your apartment address to a global post office, front-desk traffic cop, gated private office, and repeatable blueprints.'
+    },
+    {
       id: 'ops',
       name: 'Ops & Money',
       color: 'var(--success, #22c55e)',
@@ -420,7 +435,7 @@ window.ATLAS_DATA = {
     { id: 1, label: '1 · CODE BASICS', sub: 'Inside 1 file' },
     { id: 2, label: '2 · APP MECHANICS', sub: 'App & team layer' },
     { id: 3, label: '3 · SYSTEM PILLARS', sub: 'Architecture' },
-    { id: 4, label: '4 · SERVICES & TOOLS', sub: '59 real-world picks' }
+    { id: 4, label: '4 · CLOUD & TOOLS', sub: 'AWS · Azure · GCP · Indie' }
   ],
 
   nodes: [
@@ -979,6 +994,76 @@ window.ATLAS_DATA = {
       analogyTitle: 'Picking Monitoring & Billing',
       analogySummary: 'Compare 5 essential services for crash alerts, product analytics, logs/traces, uptime pages, and web payments.',
       summary: 'Crash monitoring, product analytics & flags, distributed tracing/logs, uptime alerts, and Stripe web billing.'
+    },
+
+    // --- 9. NETWORK & INFRA ---
+    {
+      id: 'net-basics', thread: 'infra', row: 0,
+      title: 'IPs, Ports & DNS', sub: 'Addresses & phonebook',
+      analogyTitle: 'Street Address & Phonebook',
+      analogySummary: 'Every server has a numeric street address (IP), each app sits behind a numbered apartment door (Port like :3000 or :443), and DNS is the phonebook mapping `myapp.com` to that address.',
+      summary: 'IP addresses identify machines, TCP ports route traffic to the right process, TLS encrypts traffic over HTTPS (:443), and DNS translates domain names into IPs.',
+      when: ['Buying your first custom domain, running `localhost:3000`, or debugging why a live URL fails to connect.'],
+      why: 'Understanding DNS records (`A`, `CNAME`, `TXT`), ports, and HTTPS turns "deployment magic" into simple predictable plumbing.',
+      avoid: 'Exposing database ports (`5432`, `6379`) to the public internet (`0.0.0.0`) or serving login pages over unencrypted HTTP.',
+      aiTip: 'Ask AI: "Generate the exact DNS records (`A`/`CNAME`) needed to point my domain to Cloudflare/Vercel with HTTPS enforced."',
+      demo: {
+        title: 'Localhost vs Live Domain (DNS → HTTPS)',
+        states: [
+          {
+            label: 'Local Laptop',
+            code: 'http://localhost:3000\n// Loops straight back to 127.0.0.1\n// Only your laptop can reach port 3000',
+            out: 'Private preview on your own machine',
+            note: 'Great for development—invisible to friends or users.'
+          },
+          {
+            label: 'Live Domain',
+            code: 'https://groundwork.dev\n// 1. DNS lookup -> 104.21.14.88\n// 2. TLS handshake -> encrypted :443\n// 3. Edge CDN -> responds in 18ms',
+            out: '✓ Encrypted global HTTPS via DNS + Edge',
+            note: 'DNS finds the IP, TLS encrypts packets, port 443 serves HTTPS.'
+          }
+        ]
+      },
+      resources: [
+        { label: 'How DNS Works (Comic)', url: 'https://howdns.works/' },
+        { label: 'Cloudflare Learning: DNS', url: 'https://www.cloudflare.com/learning/dns/what-is-dns/' }
+      ]
+    },
+    {
+      id: 'net-routing', thread: 'infra', row: 1,
+      title: 'CDN & Load Balancer', sub: 'Edge cache & routing',
+      analogyTitle: 'Local Branches & Front Desk',
+      analogySummary: 'A CDN keeps copies of your images/scripts in 300 cities near users, while a Load Balancer acts as a smart front desk directing live traffic only to healthy app servers.',
+      summary: 'Reverse proxies, global Content Delivery Networks (CDNs), TLS termination, and Layer-7 load balancers that route requests across multiple healthy instances.',
+      when: ['Serving global users fast, running >1 server instance, or shipping zero-downtime rolling deploys.'],
+      why: 'Cuts page load latency by 5–10× worldwide and automatically routes around crashed servers without users noticing.',
+      avoid: 'Caching personalized private API JSON responses on a public CDN without `Cache-Control: private, no-store`.',
+      aiTip: 'Prompt: "Configure safe `Cache-Control` headers: immutable caching for hashed static assets, `no-store` for authenticated API routes."',
+      resources: [
+        { label: 'MDN HTTP Caching', url: 'https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching' }
+      ]
+    },
+    {
+      id: 'net-vpc', thread: 'infra', row: 2,
+      title: 'VPC, Subnets & IaC', sub: 'Private cloud & blueprints',
+      analogyTitle: 'Gated Building & Blueprints',
+      analogySummary: 'A VPC is your private gated office park in AWS/Azure/GCP: your load balancer sits in the public lobby, your databases hide in locked back rooms (private subnets), and IaC (Terraform/Bicep) is the exact blueprint.',
+      summary: 'Virtual Private Clouds (VPC/VNet), public vs private subnets, security groups/firewalls, NAT gateways, and Infrastructure as Code (Terraform, OpenTofu, Pulumi, AWS CDK, Azure Bicep).',
+      when: ['Deploying production workloads on AWS, Azure, or Google Cloud—or preparing for cloud engineering interviews.'],
+      why: 'Private subnets prevent internet scanners from ever touching your database, and IaC makes recreating staging/prod reproducible in minutes.',
+      avoid: '"ClickOps" (manually clicking 40 AWS/Azure console screens with no record) or putting a database directly in a public subnet.',
+      aiTip: 'Ask AI: "Write a minimal Terraform (or AWS CDK / Bicep) module placing the ALB in public subnets and Postgres in private subnets with least-privilege security groups."',
+      resources: [
+        { label: 'AWS VPC Basics', url: 'https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html' },
+        { label: 'Terraform / OpenTofu Intro', url: 'https://opentofu.org/docs/' }
+      ]
+    },
+    {
+      id: 'svc-infra', thread: 'infra', row: 3,
+      title: 'Network & Cloud Infra', sub: '6 tools + AWS/Azure/GCP',
+      analogyTitle: 'Picking DNS, Edge, VPC & IaC',
+      analogySummary: 'Compare modern edge/IaC tools—or flip the Cloud Lens to compare AWS (Route 53, CloudFront, VPC, CDK), Azure (Front Door, VNet, Bicep), and Google Cloud (Cloud CDN, Cloud VPC).',
+      summary: 'DNS, global CDN, reverse proxies, private mesh VPNs, VPC networking, and Infrastructure as Code across AWS, Azure, GCP, and indie stacks.'
     }
   ],
 
@@ -1057,7 +1142,15 @@ window.ATLAS_DATA = {
     { id: 'posthog', nodeId: 'svc-ops', thread: 'ops', category: 'Analytics & Flags', name: 'PostHog', tag: 'Funnels, replays & feature flags', analogy: 'Observing how visitors walk through your museum so you fix confusing signs instead of guessing.', summary: 'Open-source product OS combining analytics, conversion funnels, session replays, feature flags, and A/B tests.', when: ['Measuring which lessons/features engage users and rolling out changes safely behind flags.'], why: 'Watching 5 real session replays reveals UX confusion faster than hours of debate.', avoid: 'Tracking 100 vanity events nobody reads—track 5 key milestones.', aiTip: 'Centralize event names in one typed `track()` helper so typos never split funnels.', url: 'https://posthog.com/docs' },
     { id: 'otel-axiom', nodeId: 'svc-ops', thread: 'ops', category: 'Logs & Traces', name: 'OpenTelemetry / Axiom / Datadog', tag: 'Deep system observability', analogy: 'An X-ray timeline showing a request\'s exact milliseconds spent in API, DB, queue, and AI.', summary: 'Vendor-neutral OTel instrumentation paired with log/trace backends (Axiom, Better Stack, Grafana, Datadog).', when: ['Finding slow SQL queries, debugging distributed queues, and searching structured JSON logs.'], why: 'Shows exact latency bottlenecks instead of guessing.', avoid: 'Expensive enterprise Datadog contracts on a tiny MVP—Axiom/Grafana start lean.', aiTip: 'Propagate a `requestId` across API → Queue → Worker so every log line links together.', url: 'https://opentelemetry.io/docs/' },
     { id: 'betterstack', nodeId: 'svc-ops', thread: 'ops', category: 'Uptime & Status', name: 'Better Stack / Checkly', tag: 'Uptime pings & status pages', analogy: 'A watchman checking your front door every 60 seconds and paging you the instant it jams.', summary: 'Global uptime monitoring, synthetic browser checks, incident paging, and public status pages.', when: ['Any live app or learning platform people rely on daily.'], why: 'You learn your site is down in 60 seconds—not 4 hours later from an email.', avoid: 'Monitoring only the static homepage instead of a `/api/health` check that verifies DB connectivity.', aiTip: 'Expose a lightweight `/api/health` endpoint checking database reachability and monitor it.', url: 'https://betterstack.com/docs' },
-    { id: 'stripe', nodeId: 'svc-ops', thread: 'ops', category: 'Web Payments', name: 'Stripe', tag: 'Checkout, billing & usage metering', analogy: 'An armored cash register and accountant handling cards, taxes, invoices, and retries legally.', summary: 'Web payments platform for Checkout, subscriptions, AI token metering, global tax, and billing portals.', when: ['Charging money on the web—courses, SaaS plans, or usage-based AI credits.'], why: 'Keeps credit cards completely off your servers (PCI compliance) and automates dunning.', avoid: 'Digital in-app subscriptions inside native iOS/Android apps (use RevenueCat).', aiTip: 'Use verified Stripe webhooks—never client redirect URLs—to unlock paid plans.', url: 'https://docs.stripe.com/' }
+    { id: 'stripe', nodeId: 'svc-ops', thread: 'ops', category: 'Web Payments', name: 'Stripe', tag: 'Checkout, billing & usage metering', analogy: 'An armored cash register and accountant handling cards, taxes, invoices, and retries legally.', summary: 'Web payments platform for Checkout, subscriptions, AI token metering, global tax, and billing portals.', when: ['Charging money on the web—courses, SaaS plans, or usage-based AI credits.'], why: 'Keeps credit cards completely off your servers (PCI compliance) and automates dunning.', avoid: 'Digital in-app subscriptions inside native iOS/Android apps (use RevenueCat).', aiTip: 'Use verified Stripe webhooks—never client redirect URLs—to unlock paid plans.', url: 'https://docs.stripe.com/' },
+
+    // --- NETWORK & INFRA (6) ---
+    { id: 'cf-dns-cdn', nodeId: 'svc-infra', thread: 'infra', category: 'DNS & Global CDN', name: 'Cloudflare DNS + CDN', tag: 'Fastest DNS, SSL & edge cache', analogy: 'A global front desk in 300+ cities giving every user instant directions, HTTPS locks, and cached pages.', summary: 'Anycast DNS, automatic HTTPS certificates, global edge caching, and zero-config DDoS mitigation.', when: ['The default front door for almost any domain—indie apps, startups, and multi-cloud sites alike.'], why: 'Fastest global DNS resolution, free SSL, and slashes origin bandwidth bills.', avoid: 'Proxying raw non-HTTP TCP database ports through Cloudflare\'s free HTTP proxy.', aiTip: 'Enable "Full (Strict)" TLS mode and verify cache rules never cache personalized API cookies.', url: 'https://developers.cloudflare.com/dns/' },
+    { id: 'caddy-nginx', nodeId: 'svc-infra', thread: 'infra', category: 'Reverse Proxy', name: 'Caddy / Nginx / Traefik', tag: 'HTTP routing & auto-HTTPS', analogy: 'The building receptionist inside your server routing `/api` to one room and `/` to another with automatic SSL locks.', summary: 'High-performance reverse proxies handling TLS certificates (Caddy automates Let\'s Encrypt), compression, and load balancing.', when: ['Self-hosting on a VPS (Hetzner/EC2/DO) or routing multiple Docker containers on one host.'], why: 'Caddy gives automatic HTTPS in a 4-line config; Nginx is the battle-tested industry standard.', avoid: 'Manually managing reverse proxy configs when Vercel, Cloud Run, or Railway already handle TLS.', aiTip: 'For a single VPS, ask AI for a 6-line `Caddyfile` reverse proxy instead of 80 lines of manual SSL config.', url: 'https://caddyserver.com/docs/' },
+    { id: 'tailscale', nodeId: 'svc-infra', thread: 'infra', category: 'Private Mesh VPN', name: 'Tailscale / WireGuard', tag: 'Zero-config private network', analogy: 'Encrypted secret tunnels linking your laptop, staging server, and database without exposing any public ports.', summary: 'Identity-aware WireGuard mesh VPN giving devices private encrypted IPs across clouds, offices, and home labs.', when: ['Reaching internal admin dashboards, private databases, or self-hosted dev servers safely without bastion headaches.'], why: 'Eliminates open SSH/DB ports on the public internet in 2 minutes.', avoid: 'Public consumer traffic—Tailscale is for your team and internal services.', aiTip: 'Restrict database/admin access to your Tailscale/VPC CIDR instead of opening `0.0.0.0/0`.', url: 'https://tailscale.com/kb' },
+    { id: 'terraform', nodeId: 'svc-infra', thread: 'infra', category: 'Infrastructure as Code', name: 'Terraform / OpenTofu', tag: 'Multi-cloud infra blueprints', analogy: 'Architectural blueprints in Git—run one command and AWS, Azure, or GCP builds the exact network and servers.', summary: 'Declarative IaC standard (HCL) managing VPCs, databases, IAM roles, and clusters consistently across AWS, Azure, and GCP.', when: ['Any team managing AWS, Azure, or GCP infrastructure beyond a tiny prototype.'], why: 'Every cloud change goes through Git PR review and reproduces staging identically to production.', avoid: 'Overkill for a 1-file static site on Vercel/GitHub Pages.', aiTip: 'Store Terraform state remotely with locking (S3/GCS/Terraform Cloud) and run `plan` in CI.', url: 'https://opentofu.org/docs/' },
+    { id: 'pulumi-cdk', nodeId: 'svc-infra', thread: 'infra', category: 'Code-Native IaC', name: 'Pulumi / AWS CDK / Bicep', tag: 'TypeScript/Python cloud infra', analogy: 'Writing your cloud blueprints in the same TypeScript or Python you already know—with autocomplete and unit tests.', summary: 'Programmatic IaC tools: Pulumi (multi-cloud TS/Python/Go), AWS CDK (AWS native), and Azure Bicep (clean Azure DSL).', when: ['Engineers who prefer real TypeScript/Python abstractions over HCL or raw JSON templates.'], why: 'Reuse functions, loops, and types to define whole environments cleanly.', avoid: 'Mixing 3 different IaC tools inside the same repository—pick one per team.', aiTip: 'Use AWS CDK for AWS-only orgs, Bicep for Azure-only orgs, and Terraform/Pulumi for multi-cloud.', url: 'https://www.pulumi.com/docs/' },
+    { id: 'cloud-vpc', nodeId: 'svc-infra', thread: 'infra', category: 'Cloud VPC & Routing', name: 'AWS VPC / Azure VNet / GCP VPC', tag: 'Enterprise private cloud perimeter', analogy: 'Your own private walled neighborhood inside AWS, Azure, or Google Cloud with public lobbies and private vaults.', summary: 'Software-defined virtual networks with subnets, route tables, NAT gateways, private endpoints, and firewall rules.', when: ['Enterprise compliance, SOC2/HIPAA workloads, and production AWS/Azure/GCP deployments.'], why: 'Keeps databases, caches, and internal microservices completely unreachable from the public internet.', avoid: 'Creating overly complex multi-VPC peering webs before you even need two environments.', aiTip: 'Flip the Cloud Lens (AWS / Azure / GCP) above to compare VPC, DNS, CDN, and API Gateway side by side!', url: 'https://docs.aws.amazon.com/vpc/' }
   ],
 
   edges: [
@@ -1068,10 +1161,12 @@ window.ATLAS_DATA = {
     ['sec-basics', 'sec-app'], ['sec-app', 'sys-sec'], ['sys-sec', 'svc-sec'],
     ['test-basics', 'test-app'], ['test-app', 'sys-test'], ['sys-test', 'svc-test'],
     ['ui-basics', 'ui-app'], ['ui-app', 'sys-mobile'], ['sys-mobile', 'svc-mobile'],
+    ['net-basics', 'net-routing'], ['net-routing', 'net-vpc'], ['net-vpc', 'svc-infra'],
     ['ops-basics', 'ops-app'], ['ops-app', 'sys-ops'], ['sys-ops', 'svc-ops'],
     ['json-schemas', 'api-routes'], ['api-routes', 'sys-db'], ['api-routes', 'sec-app'],
     ['sys-db', 'sys-files'], ['sys-compute', 'sys-queues'], ['sys-compute', 'sys-files'],
-    ['ui-app', 'ui-state'], ['ui-app', 'api-routes'], ['test-app', 'api-routes'], ['sec-app', 'sys-db']
+    ['ui-app', 'ui-state'], ['ui-app', 'api-routes'], ['test-app', 'api-routes'], ['sec-app', 'sys-db'],
+    ['net-routing', 'api-routes'], ['net-vpc', 'sys-sec'], ['net-vpc', 'sys-db'], ['net-vpc', 'sys-compute']
   ],
 
   stories: [
@@ -1257,10 +1352,32 @@ window.ATLAS_DATA = {
         { label: 'Log `console.log("too fast")`', correct: false, why: 'Logging without rejecting still executes the expensive LLM call.' }
       ],
       relatedNode: 'svc-sec'
+    },
+    {
+      id: 'q11',
+      scenario: 'You are deploying a PostgreSQL database and web API on AWS / Azure / GCP. Where should the database live?',
+      options: [
+        { label: 'Inside a private VPC/VNet subnet with no public IP, reachable only by your backend security group', correct: true, why: 'Exactly right! Public load balancer in the public subnet, app & database shielded inside private subnets.' },
+        { label: 'With a public IP and port 5432 open to `0.0.0.0/0` so teammates can connect quickly', correct: false, why: 'Exposes your database to automated brute-force bots within seconds.' },
+        { label: 'Stored inside a public Amazon S3 / Azure Blob bucket', correct: false, why: 'Object storage is for files/blobs, not live transactional SQL queries.' },
+        { label: 'Inside a DNS TXT record on Route 53', correct: false, why: 'DNS is a phonebook for domain lookups, not a database.' }
+      ],
+      relatedNode: 'net-vpc'
+    },
+    {
+      id: 'q12',
+      scenario: 'A job interviewer asks: "We run on AWS using S3, Lambda, SQS, and Cognito. What are the Google Cloud equivalents?"',
+      options: [
+        { label: 'Cloud Storage (GCS), Cloud Run Functions, Cloud Tasks / Pub/Sub, and Identity Platform', correct: true, why: 'Spot on! Same 4 architectural jobs—just Google Cloud\'s brand names.' },
+        { label: 'BigQuery, Compute Engine, Cloud Armor, and Cloud DNS', correct: false, why: 'Those are warehouse, VMs, WAF, and DNS—completely different jobs.' },
+        { label: 'Azure Blob, Azure Functions, Service Bus, and Entra ID', correct: false, why: 'Those are the Microsoft Azure equivalents, not Google Cloud.' },
+        { label: 'Cloud Spanner, GKE, Apigee, and Cloud Trace', correct: false, why: 'Those are distributed SQL, Kubernetes, API Gateway, and tracing.' }
+      ],
+      relatedNode: 'svc-infra'
     }
   ],
 
-  // 34 browsable plain-English Buzzwords!
+  // 42 browsable plain-English Buzzwords!
   buzzwords: [
     { term: 'localhost', meaning: 'Your own laptop acting as a private preview server (`http://localhost:3000`) while you build—invisible to the public internet.', nodeId: 'api-routes' },
     { term: 'Terminal / CLI', meaning: 'The text-command window where you run short instructions like `npm run dev` or `git commit` instead of clicking menus.', nodeId: 'test-app' },
@@ -1280,7 +1397,7 @@ window.ATLAS_DATA = {
     { term: 'XSS', meaning: 'Cross-Site Scripting: injecting malicious JS into a page; stopped by escaping HTML and `HttpOnly` cookies.', nodeId: 'sec-basics' },
     { term: 'IDOR', meaning: 'Common security bug where User A changes an ID in a URL (`/invoice/42`) and sees User B\'s data.', nodeId: 'sec-app' },
     { term: 'RLS', meaning: 'Row-Level Security: Postgres policies enforcing per-tenant data isolation directly inside the database.', nodeId: 'svc-sec' },
-    { term: 'WAF', meaning: 'Web Application Firewall (e.g. Cloudflare) blocking bots, DDoS floods, and exploit patterns at the edge.', nodeId: 'svc-sec' },
+    { term: 'WAF', meaning: 'Web Application Firewall (Cloudflare, AWS WAF, Cloud Armor) blocking bots, DDoS floods, and exploit patterns at the edge.', nodeId: 'svc-sec' },
     { term: 'Unit vs E2E Test', meaning: 'Unit tests check one small function in milliseconds; E2E tests drive a real browser or mobile simulator end-to-end.', nodeId: 'test-app' },
     { term: 'Evals', meaning: 'Automated grading suites for AI features measuring accuracy across real examples when prompts or models change.', nodeId: 'sys-test' },
     { term: 'PWA', meaning: 'Progressive Web App: a website enhanced with offline caching and home-screen install—no App Store review.', nodeId: 'sys-mobile' },
@@ -1291,10 +1408,359 @@ window.ATLAS_DATA = {
     { term: 'Rate Limit', meaning: 'Capping requests per user/IP (via Redis) to prevent abuse and runaway cloud/AI bills.', nodeId: 'svc-db' },
     { term: 'Idempotency', meaning: 'Ensuring running an action twice (like a retried webhook) produces the exact same result—never double-charging.', nodeId: 'sys-queues' },
     { term: 'Cold Start', meaning: 'Brief wake-up delay on the first request to an idle serverless function.', nodeId: 'svc-compute' },
-    { term: 'CDN', meaning: 'Global network caching images/scripts near users so apps load fast worldwide.', nodeId: 'svc-compute' },
+    { term: 'DNS', meaning: 'Domain Name System — the internet\'s phonebook translating `myapp.com` into a numeric server IP address.', nodeId: 'net-basics' },
+    { term: 'CDN', meaning: 'Content Delivery Network (Cloudflare, CloudFront, Front Door, Cloud CDN) caching files worldwide near users.', nodeId: 'net-routing' },
+    { term: 'Load Balancer', meaning: 'Front-desk traffic cop (ALB, Azure App Gateway, Cloud Load Balancing) spreading requests across healthy servers.', nodeId: 'net-routing' },
+    { term: 'VPC / VNet', meaning: 'Virtual Private Cloud — your isolated private cloud network hiding databases inside non-public subnets.', nodeId: 'net-vpc' },
+    { term: 'IAM', meaning: 'Identity & Access Management — fine-grained permissions deciding which humans and cloud services can touch which resources.', nodeId: 'sys-sec' },
+    { term: 'IaC / Terraform', meaning: 'Infrastructure as Code (Terraform, OpenTofu, CDK, Bicep) defining cloud networks & servers as Git-tracked code.', nodeId: 'net-vpc' },
+    { term: 'Egress', meaning: 'Data leaving a cloud provider to the internet — often the #1 hidden cloud bill (why Cloudflare R2 offers $0 egress!).', nodeId: 'svc-files' },
+    { term: 'Multi-Region', meaning: 'Running copies of your app/DB in multiple geographic regions so a whole data-center outage won\'t take you offline.', nodeId: 'net-vpc' },
+    { term: 'FinOps', meaning: 'Cloud financial operations: setting budget alerts, right-sizing servers, and catching runaway AWS/Azure/GCP bills early.', nodeId: 'svc-ops' },
     { term: 'Migration', meaning: 'Versioned script safely updating database tables/columns without losing live data.', nodeId: 'svc-db' },
     { term: 'Schema', meaning: 'Exact blueprint defining field names, types, and rules for a DB table or JSON payload.', nodeId: 'json-schemas' },
     { term: 'Embedding / Vector', meaning: 'List of numbers capturing semantic meaning so similar concepts sit close together mathematically.', nodeId: 'svc-files' },
     { term: 'Feature Flag', meaning: 'Remote switch toggling a feature on/off for subsets of users without redeploying code.', nodeId: 'ops-app' }
+  ],
+
+  // Cloud Rosetta Stone: 40 foundational jobs translated across AWS, Azure, Google Cloud & Indie/Modern (~160 services!)
+  cloudRosetta: [
+    // --- DATA & STATE (6) ---
+    {
+      id: 'cr-sql', thread: 'state', nodeId: 'svc-db', job: 'Relational SQL Database',
+      analogy: 'Managed organized filing cabinet (Postgres/MySQL/SQL) with automated backups & failover.',
+      aws: { name: 'Amazon RDS / Aurora', note: 'Managed Postgres/MySQL; Aurora adds fast storage auto-scaling & Serverless v2.', url: 'https://aws.amazon.com/rds/' },
+      azure: { name: 'Azure SQL / Flexible Postgres', note: 'Enterprise SQL Server plus managed Flexible Server for PostgreSQL & MySQL.', url: 'https://azure.microsoft.com/en-us/products/postgresql' },
+      gcp: { name: 'Cloud SQL / AlloyDB', note: 'Managed Postgres/MySQL; AlloyDB is Google\'s high-throughput Postgres-compatible engine.', url: 'https://cloud.google.com/sql' },
+      indie: { name: 'Neon / Supabase', note: 'Zero-ops branching serverless Postgres with instant setup and generous free tiers.', url: 'https://neon.tech/docs' }
+    },
+    {
+      id: 'cr-global-sql', thread: 'state', nodeId: 'svc-db', job: 'Global Distributed SQL',
+      analogy: 'One strongly consistent SQL ledger synchronized across continents with five-nines uptime.',
+      aws: { name: 'Amazon Aurora DSQL', note: 'Serverless multi-region active-active PostgreSQL-compatible distributed SQL.', url: 'https://aws.amazon.com/rds/aurora/dsql/' },
+      azure: { name: 'Cosmos DB for PostgreSQL', note: 'Citus-powered horizontally sharded Postgres across multi-node clusters.', url: 'https://azure.microsoft.com/en-us/products/cosmos-db' },
+      gcp: { name: 'Cloud Spanner', note: 'Google\'s atomic-clock distributed SQL engine with unlimited horizontal scale & 99.999% SLA.', url: 'https://cloud.google.com/spanner' },
+      indie: { name: 'CockroachDB / Turso', note: 'Multi-region distributed SQL (CockroachDB) or edge-replicated SQLite (Turso).', url: 'https://www.cockroachlabs.com/docs/' }
+    },
+    {
+      id: 'cr-nosql', thread: 'state', nodeId: 'svc-db', job: 'NoSQL Document & Key-Value',
+      analogy: 'Flexible JSON folders built for single-digit millisecond lookups at massive scale.',
+      aws: { name: 'Amazon DynamoDB', note: 'Serverless single-digit-ms key-value & document store scaling effortlessly to millions of req/sec.', url: 'https://aws.amazon.com/dynamodb/' },
+      azure: { name: 'Azure Cosmos DB', note: 'Turnkey globally distributed multi-model NoSQL (JSON, MongoDB, Cassandra, Gremlin APIs).', url: 'https://azure.microsoft.com/en-us/products/cosmos-db' },
+      gcp: { name: 'Firestore / Cloud Bigtable', note: 'Firestore for realtime mobile/web JSON docs; Bigtable for massive petabyte wide-column workloads.', url: 'https://cloud.google.com/firestore' },
+      indie: { name: 'MongoDB Atlas', note: 'Managed document database with flexible JSON schemas and built-in vector/text search.', url: 'https://www.mongodb.com/atlas' }
+    },
+    {
+      id: 'cr-cache', thread: 'state', nodeId: 'svc-db', job: 'In-Memory Cache & KV',
+      analogy: 'Countertop RAM tray for hot queries, sessions, leaderboards, and rate limits.',
+      aws: { name: 'Amazon ElastiCache', note: 'Managed Valkey, Redis, and Memcached clusters with serverless auto-scaling.', url: 'https://aws.amazon.com/elasticache/' },
+      azure: { name: 'Azure Managed Redis', note: 'Managed Redis Enterprise with active geo-replication and vector/JSON modules.', url: 'https://azure.microsoft.com/en-us/products/cache' },
+      gcp: { name: 'Cloud Memorystore', note: 'Managed Redis Cluster, Valkey, and Memcached inside your Google VPC.', url: 'https://cloud.google.com/memorystore' },
+      indie: { name: 'Upstash Redis', note: 'Serverless HTTP Redis with per-request billing—zero idle cost for Vercel/Workers.', url: 'https://upstash.com/docs/redis' }
+    },
+    {
+      id: 'cr-warehouse', thread: 'state', nodeId: 'svc-db', job: 'Data Warehouse & Analytics',
+      analogy: 'Giant census-counting hall crunching billions of events without slowing your live app DB.',
+      aws: { name: 'Amazon Redshift / Athena', note: 'Redshift for columnar warehousing; Athena for serverless SQL directly over S3 Parquet files.', url: 'https://aws.amazon.com/redshift/' },
+      azure: { name: 'Microsoft Fabric / Synapse', note: 'Unified lakehouse, SQL analytics, Spark, and Power BI reporting suite.', url: 'https://www.microsoft.com/en-us/microsoft-fabric' },
+      gcp: { name: 'Google BigQuery', note: 'Serverless petabyte-scale SQL warehouse — pay per TB scanned with built-in BigQuery ML.', url: 'https://cloud.google.com/bigquery' },
+      indie: { name: 'ClickHouse / Snowflake', note: 'Sub-second customer-facing analytics (ClickHouse) or multi-cloud enterprise BI (Snowflake).', url: 'https://clickhouse.com/' }
+    },
+    {
+      id: 'cr-graph', thread: 'state', nodeId: 'svc-db', job: 'Graph Database',
+      analogy: 'A corkboard of red-string connections built for fraud rings, social networks, and knowledge graphs.',
+      aws: { name: 'Amazon Neptune', note: 'Managed graph engine supporting Gremlin, openCypher, and RDF SPARQL queries.', url: 'https://aws.amazon.com/neptune/' },
+      azure: { name: 'Cosmos DB for Gremlin', note: 'Globally distributed graph API running inside Azure Cosmos DB.', url: 'https://learn.microsoft.com/en-us/azure/cosmos-db/gremlin/' },
+      gcp: { name: 'Spanner Graph', note: 'Property graph queries (GQL) combined directly with Cloud Spanner\'s relational tables.', url: 'https://cloud.google.com/spanner/docs/graph/overview' },
+      indie: { name: 'Neo4j Aura', note: 'Developer-favorite native graph DB with Cypher query language and GraphRAG integrations.', url: 'https://neo4j.com/cloud/aura/' }
+    },
+
+    // --- FILES & SEARCH (4) ---
+    {
+      id: 'cr-object', thread: 'shape', nodeId: 'svc-files', job: 'Object & Blob Storage',
+      analogy: 'Infinite self-storage warehouse for images, videos, PDFs, backups, and AI datasets.',
+      aws: { name: 'Amazon S3', note: 'Universal object storage standard with 11-nines durability and Glacier cold archival tiers.', url: 'https://aws.amazon.com/s3/' },
+      azure: { name: 'Azure Blob Storage', note: 'Hot, Cool, Cold, and Archive object tiers with native Data Lake Gen2 support.', url: 'https://azure.microsoft.com/en-us/products/storage/blobs' },
+      gcp: { name: 'Cloud Storage (GCS)', note: 'Multi-region buckets with Autoclass automatic cost tiering and tight BigQuery integration.', url: 'https://cloud.google.com/storage' },
+      indie: { name: 'Cloudflare R2', note: 'S3-compatible API with $0 egress bandwidth fees — unbeatable for media-heavy apps.', url: 'https://developers.cloudflare.com/r2/' }
+    },
+    {
+      id: 'cr-block-fs', thread: 'shape', nodeId: 'svc-files', job: 'Block Disks & Shared File Systems',
+      analogy: 'Hard drives plugged directly into servers (Block) or a shared office network drive (NFS).',
+      aws: { name: 'Amazon EBS & EFS', note: 'EBS attaches SSD volumes to EC2; EFS provides elastic NFS folders shared across containers.', url: 'https://aws.amazon.com/ebs/' },
+      azure: { name: 'Azure Managed Disks & Files', note: 'High-IOPS VM block storage plus serverless SMB/NFS cloud file shares.', url: 'https://azure.microsoft.com/en-us/products/storage/files' },
+      gcp: { name: 'Hyperdisk & Filestore', note: 'Ultra-low-latency VM block storage plus managed NFS file shares for GKE & VMs.', url: 'https://cloud.google.com/filestore' },
+      indie: { name: 'Fly Volumes / Railway Volumes', note: 'Simple persistent SSD mounts attached straight to indie container deployments.', url: 'https://fly.io/docs/volumes/' }
+    },
+    {
+      id: 'cr-search', thread: 'shape', nodeId: 'svc-files', job: 'Full-Text & Log Search',
+      analogy: 'A high-speed librarian handling typo-tolerant filters, facets, and millions of log lines.',
+      aws: { name: 'Amazon OpenSearch Service', note: 'Managed OpenSearch & Elasticsearch clusters with serverless vector/search collections.', url: 'https://aws.amazon.com/opensearch-service/' },
+      azure: { name: 'Azure AI Search', note: 'Hybrid BM25 full-text + semantic reranker + vector index built for enterprise RAG.', url: 'https://azure.microsoft.com/en-us/products/ai-services/ai-search' },
+      gcp: { name: 'Vertex AI Search', note: 'Google-quality enterprise search and grounding over private websites and docs.', url: 'https://cloud.google.com/enterprise-search' },
+      indie: { name: 'Meilisearch / Typesense', note: 'Sub-50ms typo-tolerant search bars without heavy cluster ops.', url: 'https://www.meilisearch.com/docs' }
+    },
+    {
+      id: 'cr-vector', thread: 'shape', nodeId: 'svc-files', job: 'Vector & RAG Knowledge Store',
+      analogy: 'Meaning-based semantic index matching questions to relevant private document chunks.',
+      aws: { name: 'Bedrock Knowledge Bases / S3 Vectors', note: 'Turnkey RAG chunking, embedding, and vector retrieval wired straight into Amazon Bedrock.', url: 'https://aws.amazon.com/bedrock/knowledge-bases/' },
+      azure: { name: 'Azure AI Search (Vector)', note: 'Integrated hybrid vector + keyword retrieval wired directly into Azure AI Foundry.', url: 'https://learn.microsoft.com/en-us/azure/search/vector-search-overview' },
+      gcp: { name: 'Vertex AI Vector Search', note: 'Billion-scale low-latency ANN vector matching powered by Google\'s ScaNN algorithm.', url: 'https://cloud.google.com/vertex-ai/docs/vector-search/overview' },
+      indie: { name: 'pgvector / Pinecone / Qdrant', note: 'Start with `pgvector` inside Postgres; scale out to Qdrant or Pinecone at massive volume.', url: 'https://github.com/pgvector/pgvector' }
+    },
+
+    // --- COMPUTE & AI (6) ---
+    {
+      id: 'cr-vm', thread: 'logic', nodeId: 'svc-compute', job: 'Virtual Machines (IaaS)',
+      analogy: 'Renting a full Linux or Windows computer in the cloud with root access.',
+      aws: { name: 'Amazon EC2', note: 'Hundreds of CPU, ARM Graviton, and GPU instance types with Spot & Savings Plans.', url: 'https://aws.amazon.com/ec2/' },
+      azure: { name: 'Azure Virtual Machines', note: 'Linux & Windows VMs with deep enterprise Active Directory and Hybrid Benefit pricing.', url: 'https://azure.microsoft.com/en-us/products/virtual-machines' },
+      gcp: { name: 'Compute Engine', note: 'Fast-booting custom-sized VMs with live migration during host maintenance.', url: 'https://cloud.google.com/compute' },
+      indie: { name: 'Hetzner / DigitalOcean Droplets', note: 'Clean predictable monthly VPS pricing — often 3–5× cheaper than hyperscaler VMs.', url: 'https://www.hetzner.com/cloud' }
+    },
+    {
+      id: 'cr-faas', thread: 'logic', nodeId: 'svc-compute', job: 'Serverless Functions (FaaS)',
+      analogy: 'Pop-up chefs who wake up per event, finish in milliseconds, and cost $0 when idle.',
+      aws: { name: 'AWS Lambda', note: 'The original event-driven serverless engine wired into S3, SQS, API Gateway & EventBridge.', url: 'https://aws.amazon.com/lambda/' },
+      azure: { name: 'Azure Functions', note: 'Event-driven functions with Durable Functions extension for stateful workflows.', url: 'https://azure.microsoft.com/en-us/products/functions' },
+      gcp: { name: 'Cloud Run Functions', note: 'Unified functions running on Cloud Run with automatic concurrency and Eventarc triggers.', url: 'https://cloud.google.com/functions' },
+      indie: { name: 'Cloudflare Workers', note: 'V8 isolates running across 300+ global edge cities with near-0ms cold starts.', url: 'https://developers.cloudflare.com/workers/' }
+    },
+    {
+      id: 'cr-containers', thread: 'logic', nodeId: 'svc-compute', job: 'Serverless Containers',
+      analogy: 'Bring any Docker container; the cloud scales it from 0 to 1,000 copies with zero servers to patch.',
+      aws: { name: 'AWS Fargate / App Runner', note: 'Serverless container compute for ECS/EKS (Fargate) or dead-simple web containers (App Runner).', url: 'https://aws.amazon.com/fargate/' },
+      azure: { name: 'Azure Container Apps', note: 'Managed Envoy + KEDA serverless containers scaling cleanly to zero on HTTP or queue events.', url: 'https://azure.microsoft.com/en-us/products/container-apps' },
+      gcp: { name: 'Google Cloud Run', note: 'Developer gold standard: deploy any stateless Docker image (or GPU container) in 1 command.', url: 'https://cloud.google.com/run' },
+      indie: { name: 'Railway / Fly.io / Render', note: 'Zero-VPC container hosting with instant Git deploys and built-in Postgres.', url: 'https://railway.com/' }
+    },
+    {
+      id: 'cr-k8s', thread: 'logic', nodeId: 'svc-compute', job: 'Managed Kubernetes',
+      analogy: 'Air-traffic control tower orchestrating massive enterprise fleets of microservices.',
+      aws: { name: 'Amazon EKS', note: 'Managed Kubernetes control plane with EKS Auto Mode & Fargate/EC2 worker nodes.', url: 'https://aws.amazon.com/eks/' },
+      azure: { name: 'Azure Kubernetes Service (AKS)', note: 'Managed K8s tightly integrated with Entra ID, Azure Monitor, and GitHub Actions.', url: 'https://azure.microsoft.com/en-us/products/kubernetes-service' },
+      gcp: { name: 'Google Kubernetes Engine (GKE)', note: 'Built by Kubernetes\' creators; GKE Autopilot removes node management completely.', url: 'https://cloud.google.com/kubernetes-engine' },
+      indie: { name: 'DigitalOcean DOKS / Coolify', note: 'Simpler Kubernetes (DOKS) or self-hosted PaaS (Coolify) for small teams.', url: 'https://www.digitalocean.com/products/kubernetes' }
+    },
+    {
+      id: 'cr-llm', thread: 'logic', nodeId: 'svc-compute', job: 'Managed Foundation Models (LLMs)',
+      analogy: 'Enterprise-private AI gateway with VPC security, SOC2 compliance, and unified billing.',
+      aws: { name: 'Amazon Bedrock', note: 'Serverless API hosting Claude, Nova, Llama & Mistral inside your AWS VPC with Guardrails.', url: 'https://aws.amazon.com/bedrock/' },
+      azure: { name: 'Azure AI Foundry (OpenAI)', note: 'Enterprise-compliant OpenAI GPT/o-series, DeepSeek & open models with private endpoints.', url: 'https://azure.microsoft.com/en-us/products/ai-foundry' },
+      gcp: { name: 'Vertex AI (Gemini + Model Garden)', note: 'First-party Gemini models plus Claude & open models with context caching & grounding.', url: 'https://cloud.google.com/vertex-ai' },
+      indie: { name: 'Vercel AI SDK / OpenRouter', note: 'Direct APIs + unified TypeScript streaming & automatic multi-model failover.', url: 'https://ai-sdk.dev/' }
+    },
+    {
+      id: 'cr-ml', thread: 'logic', nodeId: 'svc-compute', job: 'Custom ML Training & GPUs',
+      analogy: 'Industrial GPU foundry for fine-tuning models, video generation, and Python notebooks.',
+      aws: { name: 'Amazon SageMaker AI', note: 'End-to-end notebooks, distributed GPU/Trainium training, feature store & model endpoints.', url: 'https://aws.amazon.com/sagemaker/' },
+      azure: { name: 'Azure Machine Learning', note: 'Managed GPU compute clusters, MLflow tracking, and enterprise model registries.', url: 'https://azure.microsoft.com/en-us/products/machine-learning' },
+      gcp: { name: 'Vertex AI Workbench & TPUs', note: 'Managed Jupyter + NVIDIA GPUs & custom Google TPUs for large-scale training.', url: 'https://cloud.google.com/vertex-ai/docs/workbench/introduction' },
+      indie: { name: 'Modal / RunPod / Replicate', note: 'Serverless Python GPUs that boot in seconds and bill purely per GPU-second.', url: 'https://modal.com/' }
+    },
+
+    // --- ASYNC & COMMS (5) ---
+    {
+      id: 'cr-queue', thread: 'flow', nodeId: 'svc-flow', job: 'Message Queues',
+      analogy: 'Shock-absorbing waiting room holding bursts of background jobs with automatic retries & DLQs.',
+      aws: { name: 'Amazon SQS', note: 'Rock-solid Standard & FIFO queues — virtually impossible to lose a message.', url: 'https://aws.amazon.com/sqs/' },
+      azure: { name: 'Azure Service Bus / Storage Queues', note: 'Enterprise FIFO sessions & dead-lettering (Service Bus) or ultra-cheap simple queues.', url: 'https://azure.microsoft.com/en-us/products/service-bus' },
+      gcp: { name: 'Cloud Tasks', note: 'HTTP-targeted task queues with built-in rate limits, scheduling, and retry backoff.', url: 'https://cloud.google.com/tasks' },
+      indie: { name: 'Upstash QStash / BullMQ', note: 'Serverless HTTP queues (QStash) or Redis-backed Node queues (BullMQ).', url: 'https://upstash.com/docs/qstash' }
+    },
+    {
+      id: 'cr-pubsub', thread: 'flow', nodeId: 'svc-flow', job: 'Event Bus & Pub/Sub',
+      analogy: 'Building PA system broadcasting one event ("OrderPaid") to 5 independent listener services.',
+      aws: { name: 'Amazon EventBridge & SNS', note: 'Rule-based serverless event bus (EventBridge) plus high-fanout pub/sub topics (SNS).', url: 'https://aws.amazon.com/eventbridge/' },
+      azure: { name: 'Azure Event Grid', note: 'High-scale reactive event routing across Azure resources and custom webhooks.', url: 'https://azure.microsoft.com/en-us/products/event-grid' },
+      gcp: { name: 'Cloud Pub/Sub & Eventarc', note: 'Global at-least-once messaging backbone powering decoupled Google Cloud microservices.', url: 'https://cloud.google.com/pubsub' },
+      indie: { name: 'Inngest / Svix', note: 'Typed event-driven workflows (Inngest) and customer-facing webhooks (Svix).', url: 'https://www.inngest.com/' }
+    },
+    {
+      id: 'cr-stream', thread: 'flow', nodeId: 'svc-flow', job: 'High-Throughput Event Streaming',
+      analogy: 'Replayable flight recorder ingesting millions of real-time telemetry & clickstream events/sec.',
+      aws: { name: 'Amazon Kinesis / MSK', note: 'Serverless real-time streams (Kinesis) or Managed Streaming for Apache Kafka (MSK).', url: 'https://aws.amazon.com/kinesis/' },
+      azure: { name: 'Azure Event Hubs', note: 'Kafka-compatible streaming platform ingesting millions of IoT & telemetry events/sec.', url: 'https://azure.microsoft.com/en-us/products/event-hubs' },
+      gcp: { name: 'Managed Kafka & Dataflow', note: 'Managed Apache Kafka plus Apache Beam serverless stream processing (Dataflow).', url: 'https://cloud.google.com/dataflow' },
+      indie: { name: 'Redpanda / Confluent Cloud', note: 'Fast C++ Kafka-compatible streaming without ZooKeeper/JVM ops weight.', url: 'https://www.redpanda.com/' }
+    },
+    {
+      id: 'cr-workflow', thread: 'flow', nodeId: 'svc-flow', job: 'Durable Workflows & Cron',
+      analogy: 'Bookmarkable state machine coordinating multi-step jobs, retries, and scheduled crons.',
+      aws: { name: 'AWS Step Functions & EventBridge Scheduler', note: 'Visual JSON state machines orchestrating Lambda, ECS, and Bedrock with exact retries.', url: 'https://aws.amazon.com/step-functions/' },
+      azure: { name: 'Azure Durable Functions / Logic Apps', note: 'Code-first durable orchestrations or low-code SaaS connector workflows.', url: 'https://learn.microsoft.com/en-us/azure/azure-functions/durable/' },
+      gcp: { name: 'Cloud Workflows & Cloud Scheduler', note: 'Serverless YAML step orchestration paired with fully managed cron triggers.', url: 'https://cloud.google.com/workflows' },
+      indie: { name: 'Inngest / Trigger.dev / Temporal', note: 'Normal TypeScript `step.run(...)` durable workflows without JSON/YAML state machines.', url: 'https://trigger.dev/' }
+    },
+    {
+      id: 'cr-comms', thread: 'flow', nodeId: 'svc-flow', job: 'Transactional Email & SMS',
+      analogy: 'Certified post office delivering login codes, receipts, and SMS alerts reliably.',
+      aws: { name: 'Amazon SES & End User Messaging', note: 'Ultra-low-cost transactional email ($0.10 per 1,000 emails) & programmable SMS.', url: 'https://aws.amazon.com/ses/' },
+      azure: { name: 'Azure Communication Services', note: 'Managed email, SMS, voice, and Microsoft Teams-grade video/chat SDKs.', url: 'https://azure.microsoft.com/en-us/products/communication-services' },
+      gcp: { name: 'Firebase Trigger Email / SendGrid', note: 'Google Cloud partners with SendGrid / Mailgun with native Firebase extensions.', url: 'https://cloud.google.com/compute/docs/tutorials/sending-mail' },
+      indie: { name: 'Resend / Postmark / Twilio', note: 'Modern React email APIs (Resend) and global SMS/voice (Twilio) with great DX.', url: 'https://resend.com/' }
+    },
+
+    // --- SECURITY (5) ---
+    {
+      id: 'cr-iam', thread: 'security', nodeId: 'svc-sec', job: 'Cloud IAM & Permissions',
+      analogy: 'Master keycard authority deciding which engineers and servers can touch which cloud resources.',
+      aws: { name: 'AWS IAM & IAM Identity Center', note: 'Granular JSON policies, short-lived roles, and organization-wide SSO.', url: 'https://aws.amazon.com/iam/' },
+      azure: { name: 'Microsoft Entra ID (Azure AD)', note: 'Enterprise identity backbone with Conditional Access, RBAC, and Managed Identities.', url: 'https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id' },
+      gcp: { name: 'Cloud IAM & Workload Identity', note: 'Clean project/folder/org permission hierarchy with keyless Workload Identity Federation.', url: 'https://cloud.google.com/iam' },
+      indie: { name: 'WorkOS / OpenFGA / RLS', note: 'App-level enterprise SSO (WorkOS) and fine-grained resource permissions (OpenFGA/RLS).', url: 'https://workos.com/' }
+    },
+    {
+      id: 'cr-auth', thread: 'security', nodeId: 'svc-sec', job: 'End-User App Authentication',
+      analogy: 'Lobby ID check-in handling passwords, Google/Apple login, passkeys, and MFA for your users.',
+      aws: { name: 'Amazon Cognito', note: 'Managed user pools, OAuth/OIDC, SAML federation, and hosted sign-in flows.', url: 'https://aws.amazon.com/cognito/' },
+      azure: { name: 'Microsoft Entra External ID', note: 'Customer-facing CIAM login, social providers, and MFA (successor to Azure AD B2C).', url: 'https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-external-id' },
+      gcp: { name: 'Identity Platform / Firebase Auth', note: 'Drop-in email, passkey, OAuth, and enterprise SAML auth for web and mobile apps.', url: 'https://cloud.google.com/identity-platform' },
+      indie: { name: 'Better Auth / Clerk / Supabase Auth', note: 'Far smoother developer experience and cleaner UI kits than raw cloud auth consoles.', url: 'https://www.better-auth.com/' }
+    },
+    {
+      id: 'cr-secrets', thread: 'security', nodeId: 'svc-sec', job: 'Secrets & Encryption Keys (KMS)',
+      analogy: 'Armored combination safe rotating database passwords, API keys, and encryption certificates.',
+      aws: { name: 'AWS Secrets Manager & KMS', note: 'Automatic RDS password rotation plus hardware-backed envelope encryption keys (KMS).', url: 'https://aws.amazon.com/secrets-manager/' },
+      azure: { name: 'Azure Key Vault', note: 'Unified vault storing secrets, TLS certificates, and HSM encryption keys.', url: 'https://azure.microsoft.com/en-us/products/key-vault' },
+      gcp: { name: 'Secret Manager & Cloud KMS', note: 'Versioned secret payloads injected cleanly into Cloud Run/GKE plus Cloud KMS.', url: 'https://cloud.google.com/secret-manager' },
+      indie: { name: 'Doppler / Infisical', note: 'Developer-friendly secret syncing across local dev, GitHub Actions, Vercel, and clouds.', url: 'https://www.doppler.com/' }
+    },
+    {
+      id: 'cr-waf', thread: 'security', nodeId: 'svc-sec', job: 'WAF & DDoS Shield',
+      analogy: 'Perimeter security gates filtering SQLi bots and volumetric DDoS floods before they hit your servers.',
+      aws: { name: 'AWS WAF & AWS Shield', note: 'Managed OWASP rules, bot control, and L3/L4/L7 DDoS defense on CloudFront & ALB.', url: 'https://aws.amazon.com/waf/' },
+      azure: { name: 'Azure WAF & DDoS Protection', note: 'Edge firewall rules on Azure Front Door & Application Gateway with adaptive DDoS tuning.', url: 'https://azure.microsoft.com/en-us/products/web-application-firewall' },
+      gcp: { name: 'Google Cloud Armor', note: 'Global edge WAF, rate limiting, and adaptive ML DDoS defense on Cloud Load Balancing.', url: 'https://cloud.google.com/armor' },
+      indie: { name: 'Cloudflare WAF & Turnstile', note: 'Industry-leading edge bot/DDoS shield plus frictionless invisible Turnstile challenges.', url: 'https://www.cloudflare.com/application-services/products/waf/' }
+    },
+    {
+      id: 'cr-posture', thread: 'security', nodeId: 'svc-sec', job: 'Threat Detection & Security Posture',
+      analogy: '24/7 security patrol flagging exposed S3 buckets, stolen keys, and vulnerable container images.',
+      aws: { name: 'Amazon GuardDuty & Inspector', note: 'ML threat detection across CloudTrail/VPC logs plus automated CVE scanning.', url: 'https://aws.amazon.com/guardduty/' },
+      azure: { name: 'Microsoft Defender for Cloud', note: 'Cloud security posture score (CSPM) and runtime threat defense across Azure & multi-cloud.', url: 'https://azure.microsoft.com/en-us/products/defender-for-cloud' },
+      gcp: { name: 'Security Command Center', note: 'Centralized misconfiguration scanner, vulnerability finder, and runtime threat detection.', url: 'https://cloud.google.com/security-command-center' },
+      indie: { name: 'Snyk / GitHub Advanced Security', note: 'Automated dependency CVEs, secret push protection, and container scanning in PRs.', url: 'https://snyk.io/' }
+    },
+
+    // --- TESTING & QA (3) ---
+    {
+      id: 'cr-cicd', thread: 'testing', nodeId: 'svc-test', job: 'CI/CD Build & Deploy Pipelines',
+      analogy: 'Automated assembly line running tests and shipping verified builds on every Git push.',
+      aws: { name: 'AWS CodePipeline & CodeBuild', note: 'Native AWS CI/CD runners deploying cleanly to ECS, Lambda, and CloudFormation.', url: 'https://aws.amazon.com/codepipeline/' },
+      azure: { name: 'Azure Pipelines (Azure DevOps)', note: 'Full enterprise CI/CD pipelines, boards, and release approvals (plus GitHub Actions).', url: 'https://azure.microsoft.com/en-us/products/devops/pipelines' },
+      gcp: { name: 'Cloud Build & Cloud Deploy', note: 'Fast serverless container builds and staged canary rollouts to Cloud Run & GKE.', url: 'https://cloud.google.com/build' },
+      indie: { name: 'GitHub Actions', note: 'Lives right inside your repo — the #1 universal CI/CD choice even when deploying to AWS/Azure/GCP.', url: 'https://docs.github.com/en/actions' }
+    },
+    {
+      id: 'cr-registry', thread: 'testing', nodeId: 'svc-test', job: 'Container & Package Registry',
+      analogy: 'Private warehouse storing verified Docker images and internal npm/Python packages.',
+      aws: { name: 'Amazon ECR & CodeArtifact', note: 'Private Docker image registry with automatic vulnerability scanning & pull-through cache.', url: 'https://aws.amazon.com/ecr/' },
+      azure: { name: 'Azure Container Registry (ACR)', note: 'Geo-replicated private OCI container & Helm chart registry integrated with AKS.', url: 'https://azure.microsoft.com/en-us/products/container-registry' },
+      gcp: { name: 'Artifact Registry', note: 'Unified private store for Docker images, npm, Python, Maven, and Go packages.', url: 'https://cloud.google.com/artifact-registry' },
+      indie: { name: 'GitHub Container Registry (ghcr.io)', note: 'Free public/private container registry wired natively into GitHub Actions.', url: 'https://docs.github.com/en/packages' }
+    },
+    {
+      id: 'cr-qa-lab', thread: 'testing', nodeId: 'svc-test', job: 'Device Farm & Cloud Load Testing',
+      analogy: 'Racks of real phones and simulated traffic crowds stress-testing your app before launch.',
+      aws: { name: 'AWS Device Farm', note: 'Run automated mobile UI tests on hundreds of physical iOS and Android devices in the cloud.', url: 'https://aws.amazon.com/device-farm/' },
+      azure: { name: 'Azure Load Testing & Playwright Testing', note: 'High-scale cloud JMeter/Locust load tests plus parallel cloud Playwright browser runners.', url: 'https://azure.microsoft.com/en-us/products/load-testing' },
+      gcp: { name: 'Firebase Test Lab', note: 'Automated crash crawls and Espresso/XCTest runs across physical Android & iOS devices.', url: 'https://firebase.google.com/docs/test-lab' },
+      indie: { name: 'Playwright / Maestro / Grafana k6', note: 'Open-source browser E2E, mobile UI flows, and scriptable JS load testing.', url: 'https://playwright.dev/' }
+    },
+
+    // --- MOBILE & UI (3) ---
+    {
+      id: 'cr-frontend', thread: 'mobile', nodeId: 'svc-mobile', job: 'Frontend & Full-Stack Hosting',
+      analogy: 'Git-connected storefront publishing web UIs, SSR routes, and PR previews globally.',
+      aws: { name: 'AWS Amplify Hosting', note: 'Git-based hosting for Next.js, React, and Vue apps backed directly by CloudFront & SSR.', url: 'https://aws.amazon.com/amplify/' },
+      azure: { name: 'Azure Static Web Apps', note: 'Global static + serverless API hosting with GitHub PR staging environments.', url: 'https://azure.microsoft.com/en-us/products/app-service/static' },
+      gcp: { name: 'Firebase App Hosting', note: 'Git-integrated global CDN + Cloud Run SSR built specifically for Next.js & Angular.', url: 'https://firebase.google.com/docs/app-hosting' },
+      indie: { name: 'Vercel / Netlify / Cloudflare Pages', note: 'Gold-standard frontend DX with instant global previews and zero config.', url: 'https://vercel.com/' }
+    },
+    {
+      id: 'cr-push', thread: 'mobile', nodeId: 'svc-mobile', job: 'Mobile Push Notifications',
+      analogy: 'Global intercom bridging Apple APNs & Android devices for timely notifications.',
+      aws: { name: 'Amazon SNS Mobile Push', note: 'Direct high-throughput fanout to Apple APNs, Firebase FCM, and Baidu endpoints.', url: 'https://docs.aws.amazon.com/sns/latest/dg/sns-mobile-application-as-subscriber.html' },
+      azure: { name: 'Azure Notification Hubs', note: 'Cross-platform push broadcast engine supporting tags, templates, and millions of devices.', url: 'https://azure.microsoft.com/en-us/products/notification-hubs' },
+      gcp: { name: 'Firebase Cloud Messaging (FCM)', note: 'The universal free push backbone used by nearly every Android & cross-platform app.', url: 'https://firebase.google.com/docs/cloud-messaging' },
+      indie: { name: 'Expo Push / OneSignal', note: 'Simplified push tokens, scheduling, and analytics layered cleanly over APNs & FCM.', url: 'https://docs.expo.dev/push-notifications/overview/' }
+    },
+    {
+      id: 'cr-realtime', thread: 'mobile', nodeId: 'svc-mobile', job: 'Realtime Sync & Managed WebSockets',
+      analogy: 'Live two-way connections syncing mobile screens, chat rooms, and collaborative state.',
+      aws: { name: 'AWS AppSync', note: 'Managed serverless GraphQL & WebSocket pub/sub APIs with offline mobile sync.', url: 'https://aws.amazon.com/appsync/' },
+      azure: { name: 'Azure Web PubSub / SignalR', note: 'Managed real-time WebSocket hubs scaling to hundreds of thousands of concurrent sockets.', url: 'https://azure.microsoft.com/en-us/products/web-pubsub' },
+      gcp: { name: 'Firebase Realtime DB & App Check', note: 'Low-latency JSON state sync paired with App Check attestation blocking rogue mobile clients.', url: 'https://firebase.google.com/docs/database' },
+      indie: { name: 'Liveblocks / PartyKit / Supabase Realtime', note: 'Drop-in multiplayer cursors, CRDT presence, and Postgres change broadcasts.', url: 'https://liveblocks.io/' }
+    },
+
+    // --- NETWORK & INFRA (5) ---
+    {
+      id: 'cr-vpc', thread: 'infra', nodeId: 'svc-infra', job: 'Private Cloud Network (VPC)',
+      analogy: 'Your gated private office park separating public load balancers from locked database subnets.',
+      aws: { name: 'Amazon VPC', note: 'Regional isolated networks with public/private subnets, NAT Gateways, PrivateLink & Transit Gateway.', url: 'https://aws.amazon.com/vpc/' },
+      azure: { name: 'Azure Virtual Network (VNet)', note: 'Private subnets, Network Security Groups (NSGs), Private Endpoints & VNet Peering.', url: 'https://azure.microsoft.com/en-us/products/virtual-network' },
+      gcp: { name: 'Google Cloud VPC', note: 'Unique global VPC spanning all regions natively with fine-grained firewall tags & Private Service Connect.', url: 'https://cloud.google.com/vpc' },
+      indie: { name: 'Tailscale / WireGuard', note: 'Encrypted private mesh network connecting dev laptops and servers across any cloud in 2 minutes.', url: 'https://tailscale.com/' }
+    },
+    {
+      id: 'cr-dns', thread: 'infra', nodeId: 'svc-infra', job: 'Managed DNS & Traffic Routing',
+      analogy: 'Global phonebook steering users to the closest healthy region automatically.',
+      aws: { name: 'Amazon Route 53', note: '100% SLA authoritative DNS with latency-based, geo-routing, and health-check failover.', url: 'https://aws.amazon.com/route53/' },
+      azure: { name: 'Azure DNS & Traffic Manager', note: 'Public/private DNS zones paired with DNS-level global traffic failover.', url: 'https://azure.microsoft.com/en-us/products/dns' },
+      gcp: { name: 'Cloud DNS', note: 'Low-latency global anycast DNS for public domains and private VPC split-horizon zones.', url: 'https://cloud.google.com/dns' },
+      indie: { name: 'Cloudflare DNS', note: 'Fastest global DNS on Earth with free DNSSEC and instant propagation.', url: 'https://developers.cloudflare.com/dns/' }
+    },
+    {
+      id: 'cr-cdn', thread: 'infra', nodeId: 'svc-infra', job: 'Global CDN & Edge Caching',
+      analogy: '300+ neighborhood branches caching assets right next to your users.',
+      aws: { name: 'Amazon CloudFront', note: 'Global edge network with zero-egress transfer from S3 origins and Lambda@Edge functions.', url: 'https://aws.amazon.com/cloudfront/' },
+      azure: { name: 'Azure Front Door', note: 'Global Layer-7 entry point combining CDN caching, SSL offload, global routing, and WAF.', url: 'https://azure.microsoft.com/en-us/products/frontdoor' },
+      gcp: { name: 'Cloud CDN', note: 'Google\'s massive global fiber edge caching content straight from GCS and Cloud Run.', url: 'https://cloud.google.com/cdn' },
+      indie: { name: 'Cloudflare CDN / Fastly', note: 'Zero-config global caching, image optimization, and edge compute in front of any origin.', url: 'https://www.cloudflare.com/application-services/products/cdn/' }
+    },
+    {
+      id: 'cr-gateway', thread: 'infra', nodeId: 'svc-infra', job: 'API Gateway & Load Balancing',
+      analogy: 'Front desk verifying API keys, enforcing rate limits, and balancing requests across healthy servers.',
+      aws: { name: 'API Gateway & ALB', note: 'Managed REST/WebSocket API Gateway (auth/throttling) plus Application Load Balancer (L7 routing).', url: 'https://aws.amazon.com/api-gateway/' },
+      azure: { name: 'API Management & App Gateway', note: 'Enterprise API developer portal, policies & throttling plus regional Layer-7 load balancing.', url: 'https://azure.microsoft.com/en-us/products/api-management' },
+      gcp: { name: 'Apigee & Cloud Load Balancing', note: 'Global single-anycast-IP load balancing (zero pre-warming) plus Apigee API governance.', url: 'https://cloud.google.com/load-balancing' },
+      indie: { name: 'Caddy / Kong / Traefik', note: 'Clean self-hosted reverse proxies and API gateways with automatic TLS.', url: 'https://caddyserver.com/' }
+    },
+    {
+      id: 'cr-iac', thread: 'infra', nodeId: 'svc-infra', job: 'Infrastructure as Code (IaC)',
+      analogy: 'Git-tracked building blueprints that spin up identical staging & production clouds cleanly.',
+      aws: { name: 'AWS CloudFormation & AWS CDK', note: 'Native declarative templates (CloudFormation) or TypeScript/Python constructs (AWS CDK).', url: 'https://aws.amazon.com/cdk/' },
+      azure: { name: 'Azure Bicep & ARM', note: 'Clean, concise Azure-native DSL (Bicep) compiling cleanly to ARM deployment templates.', url: 'https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/overview' },
+      gcp: { name: 'Infrastructure Manager', note: 'Google Cloud\'s managed Terraform-powered deployment service with native IAM integration.', url: 'https://cloud.google.com/infrastructure-manager/docs/overview' },
+      indie: { name: 'Terraform / OpenTofu / Pulumi', note: 'Write once and manage AWS, Azure, GCP, Cloudflare, and Neon together in one repo.', url: 'https://opentofu.org/' }
+    },
+
+    // --- OPS & MONEY (3) ---
+    {
+      id: 'cr-obs', thread: 'ops', nodeId: 'svc-ops', job: 'Logs, Metrics & Distributed Traces',
+      analogy: 'X-ray dashboard & smoke alarm pinpointing crashes and slow queries across every service.',
+      aws: { name: 'Amazon CloudWatch & AWS X-Ray', note: 'Default AWS logs, alarms, dashboards, and service-map distributed request tracing.', url: 'https://aws.amazon.com/cloudwatch/' },
+      azure: { name: 'Azure Monitor & App Insights', note: 'Unified KQL Log Analytics, APM traces, live metrics, and automated alert rules.', url: 'https://azure.microsoft.com/en-us/products/monitor' },
+      gcp: { name: 'Cloud Logging, Monitoring & Trace', note: 'Zero-config structured logs, Prometheus metrics, error reporting, and OpenTelemetry traces.', url: 'https://cloud.google.com/products/operations' },
+      indie: { name: 'Sentry / Axiom / Datadog', note: 'Superior developer UX for stack traces (Sentry), fast log search (Axiom), and OTel traces.', url: 'https://sentry.io/' }
+    },
+    {
+      id: 'cr-finops', thread: 'ops', nodeId: 'svc-ops', job: 'Cloud Cost Control & Budgets (FinOps)',
+      analogy: 'Real-time utility meter texting you BEFORE an accidental loop causes a $2,000 cloud bill.',
+      aws: { name: 'AWS Cost Explorer & Budgets', note: 'Daily spend breakdowns, anomaly alerts, and automated budget notifications.', url: 'https://aws.amazon.com/aws-cost-management/' },
+      azure: { name: 'Microsoft Cost Management', note: 'Subscription budgets, Advisor right-sizing tips, and automated spend threshold alerts.', url: 'https://azure.microsoft.com/en-us/products/cost-management' },
+      gcp: { name: 'Cloud Billing & FinOps Hub', note: 'Project budgets, idle-resource recommender, and BigQuery billing export.', url: 'https://cloud.google.com/billing/docs' },
+      indie: { name: 'Vantage / Infracost', note: 'Multi-cloud spend dashboards (Vantage) and PR-level Terraform cost estimates (Infracost).', url: 'https://www.infracost.io/' }
+    },
+    {
+      id: 'cr-flags', thread: 'ops', nodeId: 'svc-ops', job: 'Feature Flags & Remote Config',
+      analogy: 'Remote dimmer switches letting you roll out features safely to 5% of users first.',
+      aws: { name: 'AWS AppConfig', note: 'Validated feature flags and dynamic runtime config with automatic rollback on alarms.', url: 'https://aws.amazon.com/systems-manager/features/appconfig/' },
+      azure: { name: 'Azure App Configuration', note: 'Centralized key-value config and percentage-based feature flags across services.', url: 'https://azure.microsoft.com/en-us/products/app-configuration' },
+      gcp: { name: 'Firebase Remote Config', note: 'Instant remote app/web flags, A/B experiments, and personalized rollouts without redeploys.', url: 'https://firebase.google.com/docs/remote-config' },
+      indie: { name: 'PostHog / LaunchDarkly', note: 'Flags paired directly with product funnels & session replays (PostHog).', url: 'https://posthog.com/' }
+    }
   ]
 };

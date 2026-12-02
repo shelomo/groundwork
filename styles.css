@@ -942,6 +942,117 @@ html, body {
 
 .toast { color: var(--success, #22c55e); font-weight: 700; }
 
+/* ===== CLOUD ROSETTA STONE & CLOUD LENS ===== */
+.cloud-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 660px) {
+  .cloud-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.cloud-eq-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--foreground, #fff) 8%, var(--border, rgba(128,128,128,0.22)));
+  background: color-mix(in srgb, var(--secondary, #1b202d) 45%, transparent);
+  color: var(--foreground, inherit);
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cloud-eq-btn:hover,
+.cloud-eq-btn.active {
+  border-color: color-mix(in srgb, var(--primary, #6366f1) 65%, transparent);
+  background: color-mix(in srgb, var(--primary, #6366f1) 14%, transparent);
+}
+
+.cloud-prov-tag {
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cloud-prov-tag.aws { color: var(--warning, #f59e0b); }
+.cloud-prov-tag.azure { color: var(--info, #38bdf8); }
+.cloud-prov-tag.gcp { color: var(--chart-2, #34d399); }
+.cloud-prov-tag.indie { color: var(--primary, #6366f1); }
+
+.rosetta-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rosetta-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.8px;
+  min-width: 580px;
+}
+
+.rosetta-table th {
+  text-align: left;
+  padding: 8px 8px;
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground, #9ca3af);
+  border-bottom: 1px solid var(--border, rgba(128,128,128,0.22));
+}
+
+.rosetta-table td {
+  padding: 8px 8px;
+  vertical-align: top;
+  border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(128,128,128,0.18)) 60%, transparent);
+}
+
+.rosetta-cell-btn {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  width: 100%;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--foreground, inherit);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.rosetta-cell-btn:hover {
+  background: color-mix(in srgb, var(--primary, #6366f1) 13%, transparent);
+  border-color: color-mix(in srgb, var(--primary, #6366f1) 45%, transparent);
+}
+
+.rosetta-job {
+  font-weight: 650;
+  color: var(--foreground, inherit);
+  line-height: 1.3;
+}
+
+.rosetta-analogy {
+  font-size: 10.6px;
+  color: var(--muted-foreground, #9ca3af);
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
 @media (max-width: 600px) {
   .top-bar { border-radius: 16px; padding: 8px 10px; }
   .dock { border-radius: 16px; padding: 6px; }

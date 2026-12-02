@@ -56,8 +56,17 @@
   let THREAD_MAP = new Map();
   let TRACK_MAP = new Map();
   let SERVICES_BY_NODE = new Map();
+  let ROSETTA_BY_THREAD = new Map();
+  let ROSETTA_MAP = new Map();
   let TIE_MAP = new Map();
   let BUZZ_MAP = new Map();
+
+  const CLOUD_META = {
+    indie: { id: 'indie', label: 'Indie', full: 'Indie / Modern', color: 'var(--primary, #6366f1)' },
+    aws: { id: 'aws', label: 'AWS', full: 'Amazon Web Services', color: 'var(--warning, #f59e0b)' },
+    azure: { id: 'azure', label: 'Azure', full: 'Microsoft Azure', color: 'var(--info, #38bdf8)' },
+    gcp: { id: 'gcp', label: 'GCP', full: 'Google Cloud', color: 'var(--chart-2, #34d399)' }
+  };
 
   function rebuildData() {
     const threads = [...BASE.threads, ...(customData.threads || [])];
@@ -83,6 +92,7 @@
       tieBreakers: BASE.tieBreakers,
       blueprintFeatures: BASE.blueprintFeatures,
       stackChallenges: BASE.stackChallenges,
+      cloudRosetta: BASE.cloudRosetta || [],
       threads, nodes, services, buzzwords,
       edges: [...BASE.edges, ...customEdges]
     };
@@ -103,6 +113,13 @@
       if (!SERVICES_BY_NODE.has(s.nodeId)) SERVICES_BY_NODE.set(s.nodeId, []);
       SERVICES_BY_NODE.get(s.nodeId).push(s);
     });
+    ROSETTA_BY_THREAD = new Map();
+    ROSETTA_MAP = new Map();
+    DATA.cloudRosetta.forEach(r => {
+      ROSETTA_MAP.set(r.id, r);
+      if (!ROSETTA_BY_THREAD.has(r.thread)) ROSETTA_BY_THREAD.set(r.thread, []);
+      ROSETTA_BY_THREAD.get(r.thread).push(r);
+    });
   }
 
   rebuildData();
@@ -111,10 +128,12 @@
     mode: 'atlas',              // 'atlas' | 'start' | 'story' | 'quiz' | 'catalog' | 'studio'
     graphView: 'constellation', // 'constellation' | 'grid'
     zoomLevel: 'galaxy',        // 'galaxy' | 'pillar' | 'services'
+    cloudLens: 'indie',         // 'indie' | 'aws' | 'azure' | 'gcp'
+    selectedRosettaId: null,
     sheetTab: 'understand',     // 'understand' | 'lab' | 'ai'
     startSub: 'blueprint',      // 'day0' | 'blueprint' | 'triage'
     quizSub: 'quiz',            // 'quiz' | 'challenge' | 'mastery'
-    catalogSub: 'services',     // 'services' | 'compare' | 'glossary'
+    catalogSub: 'clouds',       // 'clouds' | 'services' | 'compare' | 'glossary'
     studioTab: 'service',       // 'service' | 'pillar' | 'buzzword' | 'io'
     lang: 'analogy',
     soundOn: false,
@@ -262,6 +281,37 @@
     render();
   }
 
+  function openCloudRosettaItem(rosettaId, lens = 'aws') {
+    const r = ROSETTA_MAP.get(rosettaId);
+    if (!r) return;
+    playTone(880, 1220, 0.055, 0.028);
+    state.mode = 'atlas';
+    state.graphView = 'constellation';
+    state.hideCloud = false;
+    state.cloudLens = lens;
+    state.selectedRosettaId = r.id;
+    state.selectedId = r.nodeId;
+    if (state.zoomLevel !== 'services') {
+      state.zoomLevel = 'services';
+      shouldRackFocus = true;
+    }
+    if (!getVisiblePillars().some(p => p.id === r.thread)) state.trackId = 'all';
+    render();
+  }
+
+  function setCloudLens(lens) {
+    if (lens === state.cloudLens) return;
+    playTone(540, 780, 0.06, 0.025);
+    state.cloudLens = lens;
+    shouldRackFocus = true;
+    const curr = NODE_MAP.get(state.selectedId) || DATA.nodes[0];
+    const items = ROSETTA_BY_THREAD.get(curr.thread) || [];
+    if (lens !== 'indie' && items.length && !items.some(r => r.id === state.selectedRosettaId)) {
+      state.selectedRosettaId = items[0].id;
+    }
+    renderMain();
+  }
+
   function applyTrack(trackId) {
     state.trackId = trackId;
     state.customBlueprintHighlight = null;
@@ -348,7 +398,7 @@
       </button>
 
       <button class="cmdk-trigger" id="open-cmdk">
-        <span>Jump to anything — Postgres, CORS, tracks…</span>
+        <span>Search Postgres, AWS, Azure, GCP…</span>
         <span class="kbd">⌘K</span>
       </button>
 
@@ -396,7 +446,7 @@
           <button class="dock-btn ${state.mode === 'start' ? 'active' : ''}" data-mode="start">⚡ Start Tonight</button>
           <button class="dock-btn ${state.mode === 'story' ? 'active' : ''}" data-mode="story">◎ Stories</button>
           <button class="dock-btn ${state.mode === 'quiz' ? 'active' : ''}" data-mode="quiz">◈ Practice</button>
-          <button class="dock-btn ${state.mode === 'catalog' ? 'active' : ''}" data-mode="catalog">▤ Directory</button>
+          <button class="dock-btn ${state.mode === 'catalog' ? 'active' : ''}" data-mode="catalog">☁ Clouds &amp; Dir</button>
           <button class="dock-btn ${state.mode === 'studio' ? 'active' : ''}" data-mode="studio" title="Add custom pillar, service, or buzzword">+</button>
         </div>
       </div>
@@ -429,12 +479,35 @@
 
     // Quick Paths & Tracks
     const actions = [
+      { group: 'Quick Start & Tracks', label: '☁ Cloud Rosetta Stone (AWS · Azure · GCP · Indie)', sub: `Translate ${DATA.cloudRosetta.length} core jobs across all 3 clouds`, color: 'var(--warning,#f59e0b)', run: () => { state.mode = 'catalog'; state.catalogSub = 'clouds'; render(); } },
       { group: 'Quick Start & Tracks', label: '🌱 Never coded before (Day 0 + Calm Mode)', sub: '2-row basics + plain-English guide', color: 'var(--success,#22c55e)', run: () => { state.lang = 'analogy'; state.trackId = 'beginner'; state.hideCloud = true; state.mode = 'start'; state.startSub = 'day0'; render(); } },
       { group: 'Quick Start & Tracks', label: '✨ Blueprint My Idea → Custom AGENTS.md', sub: 'Pick features → get minimal stack & AI rules', color: 'var(--primary,#6366f1)', run: () => { state.mode = 'start'; state.startSub = 'blueprint'; render(); } },
       { group: 'Quick Start & Tracks', label: '🚑 My AI App Just Broke (Symptom Triage)', sub: 'Diagnose vanished data, IDOR leaks, timeouts', color: 'var(--warning,#f59e0b)', run: () => { state.mode = 'start'; state.startSub = 'triage'; render(); } },
       ...DATA.tracks.map(tr => ({ group: 'Quick Start & Tracks', label: `Track: ${tr.label}`, sub: tr.desc, color: 'var(--chart-6,#2dd4bf)', run: () => applyTrack(tr.id) }))
     ];
     actions.forEach(a => { if (!query || `${a.label} ${a.sub}`.toLowerCase().includes(query)) out.push(a); });
+
+    // AWS / Azure / Google Cloud Rosetta Translator (indexed directly in ⌘K!)
+    if (query) {
+      ['aws', 'azure', 'gcp'].forEach(prov => {
+        const meta = CLOUD_META[prov];
+        DATA.cloudRosetta.forEach(r => {
+          const item = r[prov];
+          if (!item) return;
+          const hay = `${meta.label} ${meta.full} ${item.name} ${item.note} ${r.job} ${r.analogy}`.toLowerCase();
+          if (hay.includes(query)) {
+            const others = ['aws', 'azure', 'gcp'].filter(k => k !== prov).map(k => `${CLOUD_META[k].label}: ${r[k].name}`).join(' · ');
+            out.push({
+              group: 'AWS · Azure · Google Cloud',
+              label: `[${meta.label}] ${item.name}`,
+              sub: `${r.job} · ${others}`,
+              color: meta.color,
+              run: () => openCloudRosettaItem(r.id, prov)
+            });
+          }
+        });
+      });
+    }
 
     // Buzzwords
     DATA.buzzwords.forEach(b => {
@@ -459,18 +532,18 @@
       }
     });
 
-    // Services
+    // Curated Services
     DATA.services.forEach(s => {
       if (!query || `${s.name} ${s.category} ${s.tag} ${s.summary}`.toLowerCase().includes(query)) {
         out.push({
-          group: 'Services (59)', label: s.name, sub: `${s.category} · ${s.tag}`,
+          group: `Curated Services (${DATA.services.length})`, label: s.name, sub: `${s.category} · ${s.tag}`,
           color: THREAD_MAP.get(s.thread)?.color || 'var(--primary)',
-          run: () => selectNode(s.nodeId, s.id, 'services')
+          run: () => { state.cloudLens = 'indie'; selectNode(s.nodeId, s.id, 'services'); }
         });
       }
     });
 
-    return out.slice(0, query ? 18 : 12);
+    return out.slice(0, query ? 22 : 12);
   }
 
   function openCmdk() {
@@ -507,7 +580,7 @@
         <div class="cmdk-modal" role="dialog" aria-label="Command palette">
           <div class="cmdk-input-row">
             <span class="kbd">⌘K</span>
-            <input id="cmdk-input" class="cmdk-input" placeholder="Search concepts, 59 services, 34 buzzwords, tracks..." value="${esc(state.cmdkQuery)}" autocomplete="off" />
+            <input id="cmdk-input" class="cmdk-input" placeholder="Search concepts, AWS / Azure / GCP services (EC2, Cosmos, BigQuery...), buzzwords..." value="${esc(state.cmdkQuery)}" autocomplete="off" />
             <button class="close-mini" id="cmdk-x">&times;</button>
           </div>
           <div class="cmdk-list" id="cmdk-list">${listHtml}</div>
@@ -753,7 +826,7 @@
       const offsetX = cosA > 0.28 ? -16 : (cosA < -0.28 ? 16 : 0);
 
       const pl = el('text', {
-        x: lx + offsetX, y: Math.max(46, Math.min(H - 22, ly + 4)),
+        x: lx + offsetX, y: Math.max(54, Math.min(H - 30, ly + 4)),
         'text-anchor': anchor, class: 'const-pillar-lbl',
         opacity: isStory ? 0.42 : (isLit ? 1 : 0.64),
         filter: isLit ? 'url(#orb-glow)' : ''
@@ -828,7 +901,7 @@
     const ct1 = el('text', { x: cx, y: cy - 2, 'text-anchor': 'middle', class: 'node-title', 'font-size': 10.4 }, coreG);
     ct1.textContent = 'Your Idea';
     const ct2 = el('text', { x: cx, y: cy + 10, 'text-anchor': 'middle', class: 'node-sub', 'font-size': 8 }, coreG);
-    ct2.textContent = maxRows === 2 ? 'Calm mode' : `${DATA.services.length} tools`;
+    ct2.textContent = maxRows === 2 ? 'Calm mode' : `${DATA.services.length + DATA.cloudRosetta.length * 3} tools`;
     coreG.addEventListener('click', () => { state.mode = 'start'; state.startSub = 'blueprint'; render(); });
 
     // Star Nodes (Monochrome Glass when idle → Full Luminous Ignition when focused!)
@@ -934,7 +1007,7 @@
       txt.textContent = label;
     });
 
-    renderHoloHud(svg, W, H, 'CLICK ANY ORB · CLICK RIM OR ROW-4 TO ZOOM ⊕', `${DATA.services.length} MODULES LIVE`);
+    renderHoloHud(svg, W, H, 'CLICK ANY ORB · CLICK RIM OR ROW-4 FOR AWS / AZURE / GCP', `${DATA.services.length + DATA.cloudRosetta.length * 3} CLOUD & INDIE TOOLS`);
   }
 
   // LEVEL 2: PILLAR SPINE + SERVICE FAN
@@ -1067,14 +1140,31 @@
     renderHoloHud(svg, W, H, 'CLICK ANY SERVICE TO OPEN SOLAR SYSTEM · ↔ PORTALS JUMP PILLARS', `${thread.name.toUpperCase()}`);
   }
 
-  // LEVEL 3: HOLOGRAPHIC SERVICE SOLAR SYSTEM
+  // LEVEL 3: HOLOGRAPHIC SERVICE SOLAR SYSTEM (Supports Indie + AWS + Azure + GCP Cloud Lenses!)
   function renderServiceSolarSvg(svg) {
     const currNode = NODE_MAP.get(state.selectedId) || DATA.nodes[0];
     const thread = THREAD_MAP.get(currNode.thread) || PILLARS[0];
     const svcNode = DATA.nodes.find(n => n.thread === thread.id && n.row === 3) || currNode;
-    const svcs = SERVICES_BY_NODE.get(svcNode.id) || [];
-    const activeSvc = svcs.find(s => s.id === state.selectedServiceId) || svcs[0] || null;
-    const color = thread.color;
+    const isBigCloud = state.cloudLens !== 'indie';
+    const cloudInfo = CLOUD_META[state.cloudLens] || CLOUD_META.indie;
+    const color = isBigCloud ? cloudInfo.color : thread.color;
+
+    let items = [];
+    let activeItem = null;
+    if (isBigCloud) {
+      const rList = ROSETTA_BY_THREAD.get(thread.id) || [];
+      items = rList.map(r => {
+        const p = r[state.cloudLens];
+        return { id: r.id, name: p ? p.name : r.job, category: r.job, tag: `${cloudInfo.label} · ${thread.name}`, isRosetta: true };
+      });
+      activeItem = items.find(x => x.id === state.selectedRosettaId) || items[0] || null;
+      if (activeItem) state.selectedRosettaId = activeItem.id;
+    } else {
+      const svcs = SERVICES_BY_NODE.get(svcNode.id) || [];
+      items = svcs.map(s => ({ id: s.id, name: s.name, category: s.category, tag: s.tag, isRosetta: false }));
+      activeItem = items.find(x => x.id === state.selectedServiceId) || items[0] || null;
+      if (activeItem) state.selectedServiceId = activeItem.id;
+    }
 
     const W = 700, H = 456;
     const cx = 350, cy = 234;
@@ -1110,13 +1200,13 @@
     const rotOrbit = el('ellipse', { cx, cy, rx: orbitRx + 9, ry: orbitRy + 6, fill: 'none', stroke: color, 'stroke-opacity': 0.18, 'stroke-width': 1, 'stroke-dasharray': '16 10 3 10' }, bgG);
     el('animateTransform', { attributeName: 'transform', type: 'rotate', from: `0 ${cx} ${cy}`, to: `360 ${cx} ${cy}`, dur: '110s', repeatCount: 'indefinite' }, rotOrbit);
 
-    if (!activeSvc) {
+    if (!activeItem) {
       const empty = el('text', { x: cx, y: cy, 'text-anchor': 'middle', class: 'node-title' }, nodesG);
-      empty.textContent = 'No services yet — click "+" in the dock to add one!';
+      empty.textContent = 'No services yet — click "+" in the dock or flip Cloud Lens above!';
       return;
     }
 
-    const others = svcs.filter(s => s.id !== activeSvc.id);
+    const others = items.filter(s => s.id !== activeItem.id);
     const count = others.length;
     const step = count > 0 ? (Math.PI * 2) / count : 0;
     const startAngle = -Math.PI / 2 + (count % 2 === 0 ? step / 2 : 0);
@@ -1138,7 +1228,7 @@
       }
 
       const g = el('g', { class: 'node-g' }, nodesG);
-      const w = 138, h = 40;
+      const w = 148, h = 40;
       const bx = Math.max(8, Math.min(W - w - 8, px - w / 2));
       const by = Math.max(46, Math.min(H - h - 24, py - h / 2));
 
@@ -1147,12 +1237,18 @@
       const bar = el('rect', { x: bx + 1.5, y: by + 8, width: 2.8, height: h - 16, rx: 1.4 }, g);
       bar.style.fill = color;
 
-      const t1 = el('text', { x: bx + 11, y: by + 17, class: 'node-title', 'font-size': 10.5 }, g);
-      t1.textContent = s.name.length > 18 ? s.name.slice(0, 17) + '…' : s.name;
-      const t2 = el('text', { x: bx + 11, y: by + 30.5, class: 'node-sub', 'font-size': 8.8 }, g);
-      t2.textContent = s.category;
+      const t1 = el('text', { x: bx + 11, y: by + 17, class: 'node-title', 'font-size': 10.3 }, g);
+      t1.textContent = s.name.length > 20 ? s.name.slice(0, 19) + '…' : s.name;
+      const t2 = el('text', { x: bx + 11, y: by + 30.5, class: 'node-sub', 'font-size': 8.6 }, g);
+      t2.textContent = s.category.length > 23 ? s.category.slice(0, 22) + '…' : s.category;
 
-      g.addEventListener('click', () => { playTone(820, 1100, 0.05, 0.025); state.selectedId = svcNode.id; state.selectedServiceId = s.id; renderMain(); });
+      g.addEventListener('click', () => {
+        playTone(820, 1100, 0.05, 0.025);
+        state.selectedId = svcNode.id;
+        if (s.isRosetta) state.selectedRosettaId = s.id;
+        else state.selectedServiceId = s.id;
+        renderMain();
+      });
     });
 
     // Center Glowing Holographic Reactor Sun
@@ -1166,23 +1262,27 @@
     rInner.style.stroke = color;
     el('animateTransform', { attributeName: 'transform', type: 'rotate', from: `360 ${cx} ${cy}`, to: `0 ${cx} ${cy}`, dur: '18s', repeatCount: 'indefinite' }, rInner);
 
-    const sun = el('circle', { cx, cy, r: 53, fill: 'var(--card, #13161f)', 'stroke-width': 2.5, filter: 'url(#s-glow)' }, sunG);
+    const sun = el('circle', { cx, cy, r: 54, fill: 'var(--card, #13161f)', 'stroke-width': 2.5, filter: 'url(#s-glow)' }, sunG);
     sun.style.stroke = color;
 
-    const catLbl = el('text', { x: cx, y: cy - 16, 'text-anchor': 'middle', 'font-size': 8.2, 'font-weight': 750, 'letter-spacing': '0.07em' }, sunG);
+    const catLbl = el('text', { x: cx, y: cy - 17, 'text-anchor': 'middle', 'font-size': 8, 'font-weight': 750, 'letter-spacing': '0.07em' }, sunG);
     catLbl.style.fill = color;
-    catLbl.textContent = activeSvc.category.toUpperCase();
+    const catStr = isBigCloud ? `${cloudInfo.label} · ${activeItem.category}` : activeItem.category;
+    catLbl.textContent = (catStr.length > 21 ? catStr.slice(0, 20) + '…' : catStr).toUpperCase();
 
-    const words = activeSvc.name.split(' ');
-    const l1 = words.length > 2 ? words.slice(0, 2).join(' ') : activeSvc.name;
+    const words = activeItem.name.split(' ');
+    const l1 = words.length > 2 ? words.slice(0, 2).join(' ') : activeItem.name;
     const l2 = words.length > 2 ? words.slice(2).join(' ') : '';
-    const st1 = el('text', { x: cx, y: cy + (l2 ? 1 : 5), 'text-anchor': 'middle', class: 'node-title', 'font-size': 12 }, sunG);
-    st1.textContent = l1;
-    if (l2) { const st2 = el('text', { x: cx, y: cy + 15, 'text-anchor': 'middle', class: 'node-title', 'font-size': 11 }, sunG); st2.textContent = l2; }
-    const tag = el('text', { x: cx, y: cy + (l2 ? 29 : 22), 'text-anchor': 'middle', class: 'node-sub', 'font-size': 8.4 }, sunG);
-    tag.textContent = activeSvc.tag.length > 21 ? activeSvc.tag.slice(0, 20) + '…' : activeSvc.tag;
+    const st1 = el('text', { x: cx, y: cy + (l2 ? 1 : 5), 'text-anchor': 'middle', class: 'node-title', 'font-size': 11.4 }, sunG);
+    st1.textContent = l1.length > 17 ? l1.slice(0, 16) + '…' : l1;
+    if (l2) {
+      const st2 = el('text', { x: cx, y: cy + 14.5, 'text-anchor': 'middle', class: 'node-title', 'font-size': 10.6 }, sunG);
+      st2.textContent = l2.length > 18 ? l2.slice(0, 17) + '…' : l2;
+    }
+    const tag = el('text', { x: cx, y: cy + (l2 ? 28.5 : 22), 'text-anchor': 'middle', class: 'node-sub', 'font-size': 8.2 }, sunG);
+    tag.textContent = activeItem.tag.length > 22 ? activeItem.tag.slice(0, 21) + '…' : activeItem.tag;
 
-    renderHoloHud(svg, W, H, 'CLICK ANY ORBITING SERVICE TO ROTATE INTO CENTER CORE', `${activeSvc.name.toUpperCase()}`);
+    renderHoloHud(svg, W, H, 'CLICK ANY ORBITING PLANET · SWITCH CLOUD LENS ABOVE (INDIE / AWS / AZURE / GCP)', `${cloudInfo.label.toUpperCase()} · ${activeItem.name.toUpperCase()}`);
   }
 
   // STRUCTURED GRID VIEW (for learners who prefer the 4xN matrix)
@@ -1430,12 +1530,19 @@
         </div>`
       : `<div class="btn-row"><span class="glass-chip active">⊞ Structured Grid</span></div>`;
 
-    // Floating top-right HUD pills INSIDE stage
+    // Floating top-right HUD pills INSIDE stage (switches smoothly to Cloud Lens in Level 3!)
+    const cloudLensPill = (state.graphView === 'constellation' && state.zoomLevel === 'services')
+      ? `<div class="seg-pill" title="Switch Cloud Provider Lens" style="background:color-mix(in srgb, var(--card,#13161f) 84%, transparent);backdrop-filter:blur(10px);">
+          ${['indie', 'aws', 'azure', 'gcp'].map(k => `<button class="${state.cloudLens === k ? 'active' : ''}" data-lens="${k}">${CLOUD_META[k].label}</button>`).join('')}
+        </div>`
+      : '';
+
     const rightHud = `
       <div class="btn-row">
+        ${cloudLensPill}
         ${state.customBlueprintHighlight ? `<button class="glass-chip accent" id="clear-bp-hud">My Stack &times;</button>` : ''}
         ${state.trackId !== 'all' ? `<button class="glass-chip accent" id="clear-track-hud">${esc(activeTrack.label)} &times;</button>` : ''}
-        <button class="glass-chip ${state.hideCloud ? 'accent' : ''}" id="toggle-calm-hud" title="Beginner Calm Mode (Rows 1–2 only)">${state.hideCloud ? '☁ Full' : '🌱 Calm'}</button>
+        ${state.zoomLevel !== 'services' ? `<button class="glass-chip ${state.hideCloud ? 'accent' : ''}" id="toggle-calm-hud" title="Beginner Calm Mode (Rows 1–2 only)">${state.hideCloud ? '☁ Full' : '🌱 Calm'}</button>` : ''}
         <div class="seg-pill" style="background:color-mix(in srgb, var(--card,#13161f) 78%, transparent);backdrop-filter:blur(10px);">
           <button class="${state.graphView === 'constellation' ? 'active' : ''}" data-gview="constellation" title="Constellation view">✦</button>
           <button class="${state.graphView === 'grid' ? 'active' : ''}" data-gview="grid" title="Grid view">⊞</button>
@@ -1463,6 +1570,7 @@
 
     main.querySelectorAll('[data-gview]').forEach(b => b.addEventListener('click', () => { state.graphView = b.dataset.gview; renderMapMode(main); }));
     main.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => setZoom(b.dataset.zoom)));
+    main.querySelectorAll('[data-lens]').forEach(b => b.addEventListener('click', () => setCloudLens(b.dataset.lens)));
     document.getElementById('quick-zoom-in')?.addEventListener('click', () => setZoom(state.zoomLevel === 'galaxy' ? 'pillar' : 'services'));
     document.getElementById('toggle-calm-hud')?.addEventListener('click', () => {
       state.hideCloud = !state.hideCloud;
@@ -1477,7 +1585,7 @@
     document.getElementById('clear-track-hud')?.addEventListener('click', () => applyTrack('all'));
   }
 
-  // CALM TABBED FOCUS SHEET
+  // CALM TABBED FOCUS SHEET (with AWS · Azure · GCP Rosetta Cross-Translator on Row 4!)
   function renderFocusSheet(box) {
     const node = NODE_MAP.get(state.selectedId) || DATA.nodes[0];
     const thread = THREAD_MAP.get(node.thread) || PILLARS[0];
@@ -1486,20 +1594,37 @@
     const prog = state.progress[node.id];
 
     const svcs = SERVICES_BY_NODE.get(node.id) || [];
+    const rosettaList = ROSETTA_BY_THREAD.get(thread.id) || [];
     const isSvcRow = node.row === 3;
-    const activeSvc = (isSvcRow && svcs.length) ? (svcs.find(s => s.id === state.selectedServiceId) || svcs[0]) : null;
+    const isBigCloud = isSvcRow && state.cloudLens !== 'indie' && rosettaList.length > 0;
+    const cloudInfo = CLOUD_META[state.cloudLens] || CLOUD_META.indie;
+    const activeRosetta = isBigCloud ? (rosettaList.find(r => r.id === state.selectedRosettaId) || rosettaList[0]) : null;
+    const activeCloudSvc = activeRosetta ? activeRosetta[state.cloudLens] : null;
+    const activeSvc = (!isBigCloud && isSvcRow && svcs.length) ? (svcs.find(s => s.id === state.selectedServiceId) || svcs[0]) : null;
     const content = activeSvc || node;
-    const tie = isSvcRow ? TIE_MAP.get(node.id) : null;
+    const tie = (isSvcRow && !isBigCloud) ? TIE_MAP.get(node.id) : null;
     const hasLab = ['var', 'sec-basics', 'test-basics', 'async'].includes(node.id) || Boolean(node.demo);
 
-    const headline = state.lang === 'analogy'
-      ? (activeSvc ? activeSvc.name : `${node.title} — ${node.analogyTitle || node.sub}`)
-      : (activeSvc ? activeSvc.name : node.title);
-    const summaryText = state.lang === 'analogy'
-      ? (activeSvc ? (activeSvc.analogy || activeSvc.summary) : (node.analogySummary || node.summary))
-      : content.summary;
+    const headline = isBigCloud && activeCloudSvc
+      ? `${activeCloudSvc.name}`
+      : (state.lang === 'analogy'
+        ? (activeSvc ? activeSvc.name : `${node.title} — ${node.analogyTitle || node.sub}`)
+        : (activeSvc ? activeSvc.name : node.title));
+
+    const summaryText = isBigCloud && activeRosetta && activeCloudSvc
+      ? (state.lang === 'analogy' ? `${activeRosetta.analogy} ${activeCloudSvc.note}` : activeCloudSvc.note)
+      : (state.lang === 'analogy'
+        ? (activeSvc ? (activeSvc.analogy || activeSvc.summary) : (node.analogySummary || node.summary))
+        : content.summary);
+
     const whenList = (state.lang === 'analogy' && content.analogyWhen) ? content.analogyWhen : content.when;
-    const resources = activeSvc ? (activeSvc.url ? [{ label: `${activeSvc.name} Docs`, url: activeSvc.url }] : []) : (node.resources || []);
+    const resources = isBigCloud && activeCloudSvc?.url
+      ? [{ label: `${activeCloudSvc.name} Docs`, url: activeCloudSvc.url }]
+      : (activeSvc ? (activeSvc.url ? [{ label: `${activeSvc.name} Docs`, url: activeSvc.url }] : []) : (node.resources || []));
+
+    const aiTipText = isBigCloud && activeRosetta && activeCloudSvc
+      ? `When directing AI on ${cloudInfo.full}: specify "${activeCloudSvc.name}" for ${activeRosetta.job.toLowerCase()}, request least-privilege IAM permissions, and ask for IaC (Terraform/CDK/Bicep) instead of manual console clicking.`
+      : (content.aiTip || 'Explain your constraints clearly to AI before generating code.');
 
     let tabBody = '';
     if (state.sheetTab === 'lab' && hasLab) {
@@ -1508,7 +1633,7 @@
       tabBody = `
         <div class="ai-banner">
           <span class="insight-lbl" style="color:var(--primary,#6366f1);">Directing AI with this</span>
-          <p>${fmt(content.aiTip || 'Explain your constraints clearly to AI before generating code.')}</p>
+          <p>${fmt(aiTipText)}</p>
           <div class="btn-row" style="margin-top:4px;">
             <button class="btn primary" id="copy-aitip-btn">Copy AI Tip</button>
             ${resources.map(r => `<a class="link-chip" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`).join('')}
@@ -1518,6 +1643,31 @@
         <div class="pill-group">
           <span class="insight-lbl" style="margin-right:4px;">Vertical Ladder:</span>
           ${ladder.map((step, i) => `${i > 0 ? '<span style="color:var(--muted-foreground);font-size:11px;">→</span>' : ''}<button class="pill ${step.id === node.id ? 'active' : ''}" data-jump="${step.id}"><span class="dot" style="background:${thread.color}"></span>${esc(step.title)}</button>`).join('')}
+        </div>
+      `;
+    } else if (isBigCloud && activeRosetta) {
+      // 4-Cloud Cross-Translator view!
+      tabBody = `
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span class="insight-lbl">Same Job Across All 4 Clouds · ${esc(activeRosetta.job)}</span>
+            <div class="btn-row">
+              ${activeCloudSvc?.url ? `<a class="link-chip" href="${esc(activeCloudSvc.url)}" target="_blank" rel="noopener noreferrer">Official ${esc(cloudInfo.label)} Docs ↗</a>` : ''}
+              <button class="btn" id="open-full-rosetta" style="padding:3px 9px;font-size:11px;">Full 40-Job Rosetta Stone →</button>
+            </div>
+          </div>
+          <div class="cloud-strip">
+            ${['aws', 'azure', 'gcp', 'indie'].map(prov => {
+              const pObj = activeRosetta[prov];
+              const m = CLOUD_META[prov];
+              const isAct = prov === state.cloudLens;
+              return `<button class="cloud-eq-btn ${isAct ? 'active' : ''}" data-eq-lens="${prov}" data-eq-id="${activeRosetta.id}">
+                <span class="cloud-prov-tag ${prov}">${m.label}</span>
+                <strong style="font-size:12px;line-height:1.25;">${esc(pObj?.name || '—')}</strong>
+                <span style="font-size:10.5px;color:var(--muted-foreground);line-height:1.35;">${esc(pObj?.note || '')}</span>
+              </button>`;
+            }).join('')}
+          </div>
         </div>
       `;
     } else {
@@ -1551,15 +1701,34 @@
       `;
     }
 
+    const row4Selector = isSvcRow ? `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div class="pill-group">
+          ${isBigCloud
+            ? rosettaList.map(r => `<button class="pill ${activeRosetta && r.id === activeRosetta.id ? 'active' : ''}" data-rosetta="${r.id}">${esc(r[state.cloudLens]?.name || r.job)}</button>`).join('')
+            : svcs.map(s => `<button class="pill ${activeSvc && s.id === activeSvc.id ? 'active' : ''}" data-svc="${s.id}">${esc(s.name)}</button>`).join('')
+          }
+        </div>
+        ${rosettaList.length ? `
+          <div class="btn-row">
+            <div class="seg-pill" title="Compare AWS, Azure, Google Cloud & Indie">
+              ${['indie', 'aws', 'azure', 'gcp'].map(k => `<button class="${state.cloudLens === k ? 'active' : ''}" data-sheet-lens="${k}">${CLOUD_META[k].label}</button>`).join('')}
+            </div>
+            <button class="btn" id="sheet-rosetta-btn" style="padding:3px 9px;font-size:10.8px;">☁ Rosetta</button>
+          </div>
+        ` : ''}
+      </div>
+    ` : '';
+
     box.innerHTML = `
       <div class="sheet-head">
         <div style="flex:1;min-width:220px;">
           <div class="sheet-kicker">
-            <span class="dot" style="background:${thread.color}"></span>
+            <span class="dot" style="background:${isBigCloud ? cloudInfo.color : thread.color}"></span>
             <span>${esc(alt.label)}</span>
             <span>·</span>
             <span>${esc(thread.name)}</span>
-            ${activeSvc ? `<span>·</span><span>${esc(activeSvc.category)}</span>` : ''}
+            ${isBigCloud && activeRosetta ? `<span>·</span><span style="color:${cloudInfo.color};">${esc(cloudInfo.full)} · ${esc(activeRosetta.job)}</span>` : (activeSvc ? `<span>·</span><span>${esc(activeSvc.category)}</span>` : '')}
           </div>
           <h2 class="sheet-title">${esc(headline)}</h2>
           <p class="sheet-summary">${fmt(summaryText)}</p>
@@ -1571,15 +1740,11 @@
         </div>
       </div>
 
-      ${isSvcRow && svcs.length ? `
-        <div class="pill-group">
-          ${svcs.map(s => `<button class="pill ${activeSvc && s.id === activeSvc.id ? 'active' : ''}" data-svc="${s.id}">${esc(s.name)}</button>`).join('')}
-        </div>
-      ` : ''}
+      ${row4Selector}
 
       <div class="sheet-tabs">
         <div class="tab-strip">
-          <button class="st-btn ${state.sheetTab === 'understand' ? 'active' : ''}" data-stab="understand">Understand</button>
+          <button class="st-btn ${state.sheetTab === 'understand' ? 'active' : ''}" data-stab="understand">${isBigCloud ? '4-Cloud Equivalents' : 'Understand'}</button>
           ${hasLab ? `<button class="st-btn ${state.sheetTab === 'lab' ? 'active' : ''}" data-stab="lab">▶ Try It Live</button>` : ''}
           <button class="st-btn ${state.sheetTab === 'ai' ? 'active' : ''}" data-stab="ai">Direct AI & Ladder</button>
         </div>
@@ -1597,15 +1762,30 @@
     box.querySelectorAll('[data-stab]').forEach(b => b.addEventListener('click', () => { state.sheetTab = b.dataset.stab; renderFocusSheet(box); }));
     box.querySelectorAll('[data-jump]').forEach(b => b.addEventListener('click', () => selectNode(b.dataset.jump)));
     box.querySelectorAll('[data-svc]').forEach(b => b.addEventListener('click', () => {
+      state.cloudLens = 'indie';
       state.selectedServiceId = b.dataset.svc;
       const svgEl = document.getElementById('atlas-svg');
       if (svgEl) renderActiveGraph(svgEl);
       renderFocusSheet(box);
       syncHash();
     }));
+    box.querySelectorAll('[data-rosetta]').forEach(b => b.addEventListener('click', () => {
+      state.selectedRosettaId = b.dataset.rosetta;
+      const svgEl = document.getElementById('atlas-svg');
+      if (svgEl) renderActiveGraph(svgEl);
+      renderFocusSheet(box);
+    }));
+    box.querySelectorAll('[data-sheet-lens]').forEach(b => b.addEventListener('click', () => setCloudLens(b.dataset.sheetLens)));
+    box.querySelectorAll('[data-eq-lens]').forEach(b => b.addEventListener('click', () => {
+      const prov = b.dataset.eqLens;
+      state.selectedRosettaId = b.dataset.eqId;
+      setCloudLens(prov);
+    }));
+    document.getElementById('open-full-rosetta')?.addEventListener('click', () => { state.mode = 'catalog'; state.catalogSub = 'clouds'; state.catalogThread = thread.id; render(); });
+    document.getElementById('sheet-rosetta-btn')?.addEventListener('click', () => { state.mode = 'catalog'; state.catalogSub = 'clouds'; state.catalogThread = thread.id; render(); });
     box.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => toggleProgress(node.id, b.dataset.prog)));
     document.getElementById('copy-link-btn')?.addEventListener('click', () => { syncHash(); copyText(window.location.href, 'Link copied!'); });
-    document.getElementById('copy-aitip-btn')?.addEventListener('click', () => copyText(content.aiTip || '', 'AI tip copied!'));
+    document.getElementById('copy-aitip-btn')?.addEventListener('click', () => copyText(aiTipText, 'AI tip copied!'));
     document.getElementById('feedback-btn')?.addEventListener('click', () => copyText(`[Groundwork Feedback] ${node.title} (${node.id}) — `, 'Feedback template copied!'));
   }
 
@@ -1853,22 +2033,64 @@
     document.getElementById('copy-report-btn')?.addEventListener('click', () => copyText(document.querySelector('.agents-pre')?.textContent || '', 'Report copied!'));
   }
 
-  // ===== DIRECTORY (Services + Tie-Breakers + Glossary) =====
+  // ===== DIRECTORY (Cloud Rosetta Stone + Curated Services + Tie-Breakers + Glossary) =====
   function renderCatalogMode(main) {
     const subNav = `
       <div class="sheet-tabs">
         <div class="tab-strip">
-          <button class="st-btn ${state.catalogSub === 'services' ? 'active' : ''}" data-csub="services">All Services (${DATA.services.length})</button>
+          <button class="st-btn ${state.catalogSub === 'clouds' ? 'active' : ''}" data-csub="clouds">☁ AWS · Azure · GCP (${DATA.cloudRosetta.length * 4})</button>
+          <button class="st-btn ${state.catalogSub === 'services' ? 'active' : ''}" data-csub="services">Indie Stack (${DATA.services.length})</button>
           <button class="st-btn ${state.catalogSub === 'compare' ? 'active' : ''}" data-csub="compare">Tie-Breakers (${DATA.tieBreakers.length})</button>
           <button class="st-btn ${state.catalogSub === 'glossary' ? 'active' : ''}" data-csub="glossary">Glossary (${DATA.buzzwords.length})</button>
         </div>
-        <input id="dir-filter" class="lab-input" style="width:190px;" placeholder="Filter..." value="${esc(state.catalogQuery)}" />
+        <input id="dir-filter" class="lab-input" style="width:190px;" placeholder="Filter EC2, Cosmos, BigQuery..." value="${esc(state.catalogQuery)}" />
       </div>
     `;
 
     const q = state.catalogQuery.trim().toLowerCase();
     let body = '';
-    if (state.catalogSub === 'compare') {
+    if (state.catalogSub === 'clouds') {
+      const rows = DATA.cloudRosetta.filter(r => {
+        if (state.catalogThread !== 'all' && r.thread !== state.catalogThread) return false;
+        if (!q) return true;
+        return `${r.job} ${r.analogy} ${r.aws.name} ${r.aws.note} ${r.azure.name} ${r.azure.note} ${r.gcp.name} ${r.gcp.note} ${r.indie.name} ${r.indie.note}`.toLowerCase().includes(q);
+      });
+      body = `
+        <div>
+          <h2 class="sheet-title" style="font-size:16px;">Cloud Rosetta Stone — AWS · Azure · Google Cloud · Indie</h2>
+          <p class="sheet-summary">90% of big-cloud complexity is just 3 different brand names for the same ${DATA.cloudRosetta.length} foundational jobs. Click any service to launch its holographic Solar System on that cloud.</p>
+        </div>
+        <div class="pill-group">${DATA.threads.map(t => `<button class="pill ${state.catalogThread === t.id ? 'active' : ''}" data-cat-thread="${t.id}">${t.id !== 'all' ? `<span class="dot" style="background:${t.color}"></span>` : ''}${t.id === 'all' ? `All ${PILLARS.length}` : esc(t.name)}</button>`).join('')}</div>
+        <div class="rosetta-wrap">
+          <table class="rosetta-table">
+            <thead>
+              <tr>
+                <th style="width:24%;">Job (Plain English)</th>
+                <th style="width:19%;color:var(--warning,#f59e0b);">AWS</th>
+                <th style="width:19%;color:var(--info,#38bdf8);">Azure</th>
+                <th style="width:19%;color:var(--chart-2,#34d399);">Google Cloud</th>
+                <th style="width:19%;color:var(--primary,#6366f1);">Indie / Modern</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.length ? rows.map(r => {
+                const th = THREAD_MAP.get(r.thread);
+                return `<tr>
+                  <td>
+                    <div class="rosetta-job"><span class="dot" style="background:${th?.color || 'var(--primary)'};margin-right:5px;"></span>${esc(r.job)}</div>
+                    <div class="rosetta-analogy">${esc(r.analogy)}</div>
+                  </td>
+                  <td><button class="rosetta-cell-btn" data-open-rosetta="${r.id}" data-open-lens="aws">${esc(r.aws.name)}</button></td>
+                  <td><button class="rosetta-cell-btn" data-open-rosetta="${r.id}" data-open-lens="azure">${esc(r.azure.name)}</button></td>
+                  <td><button class="rosetta-cell-btn" data-open-rosetta="${r.id}" data-open-lens="gcp">${esc(r.gcp.name)}</button></td>
+                  <td><button class="rosetta-cell-btn" data-open-rosetta="${r.id}" data-open-lens="indie">${esc(r.indie.name)}</button></td>
+                </tr>`;
+              }).join('') : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--muted-foreground);">No cloud services match "${esc(state.catalogQuery)}".</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (state.catalogSub === 'compare') {
       body = DATA.tieBreakers.map(tb => `
         <div class="tie-box">
           <div class="svc-top"><strong>${esc(tb.title)}</strong><button class="btn" style="padding:2px 8px;font-size:10.5px;" data-open-tie="${tb.nodeId}">Open Solar System →</button></div>
@@ -1897,8 +2119,9 @@
     main.querySelectorAll('[data-csub]').forEach(b => b.addEventListener('click', () => { state.catalogSub = b.dataset.csub; renderCatalogMode(main); }));
     document.getElementById('dir-filter')?.addEventListener('input', (e) => { state.catalogQuery = e.target.value; renderCatalogMode(main); document.getElementById('dir-filter')?.focus(); });
     main.querySelectorAll('[data-cat-thread]').forEach(b => b.addEventListener('click', () => { state.catalogThread = b.dataset.catThread; renderCatalogMode(main); }));
-    main.querySelectorAll('[data-open-svc]').forEach(c => c.addEventListener('click', () => selectNode(c.dataset.openNode, c.dataset.openSvc, 'services')));
-    main.querySelectorAll('[data-open-tie]').forEach(b => b.addEventListener('click', () => selectNode(b.dataset.openTie, null, 'services')));
+    main.querySelectorAll('[data-open-rosetta]').forEach(b => b.addEventListener('click', () => openCloudRosettaItem(b.dataset.openRosetta, b.dataset.openLens)));
+    main.querySelectorAll('[data-open-svc]').forEach(c => c.addEventListener('click', () => { state.cloudLens = 'indie'; selectNode(c.dataset.openNode, c.dataset.openSvc, 'services'); }));
+    main.querySelectorAll('[data-open-tie]').forEach(b => b.addEventListener('click', () => { state.cloudLens = 'indie'; selectNode(b.dataset.openTie, null, 'services'); }));
     main.querySelectorAll('[data-gnode]').forEach(c => c.addEventListener('click', () => { state.activeBuzzword = DATA.buzzwords.find(x => x.term === c.dataset.gbuzz) || null; selectNode(c.dataset.gnode, null, 'pillar'); }));
   }
 
@@ -1990,7 +2213,7 @@
 
   function renderFooter() {
     document.getElementById('meta-footer').innerHTML = `
-      <span>GROUNDWORK v${esc(DATA.meta.version)} · ${PILLARS.length} PILLARS · ${DATA.services.length} SERVICES · PRESS ⌘K ANYTIME</span>
+      <span>GROUNDWORK v${esc(DATA.meta.version)} · ${PILLARS.length} PILLARS · ${DATA.services.length + DATA.cloudRosetta.length * 3} AWS / AZURE / GCP & INDIE TOOLS · PRESS ⌘K ANYTIME</span>
       <span class="toast" id="toast-el">${esc(state.toastMsg)}</span>
     `;
   }
