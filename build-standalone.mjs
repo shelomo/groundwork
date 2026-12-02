@@ -13,17 +13,24 @@ const standalone = `<!DOCTYPE html>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Groundwork — Software Foundations for Builders</title>
+<meta name="color-scheme" content="dark" />
+<meta name="theme-color" content="#05060b" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Unbounded:wght@400;500;600&display=swap" />
 <style>
 ${css}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="top-bar" id="top-bar"></div>
+  <header class="masthead">
+    <div class="top-bar" id="top-bar"></div>
+    <nav class="dock-slot" id="dock-slot" aria-label="Sections"></nav>
+  </header>
   <div class="buzzword-banner" id="buzzword-banner"></div>
-  <div id="main-content" style="display:flex;flex-direction:column;gap:12px;"></div>
-  <div id="dock-slot"></div>
-  <div class="meta-footer" id="meta-footer"></div>
+  <main id="main-content"></main>
+  <footer class="meta-footer" id="meta-footer"></footer>
   <div id="cmdk-slot"></div>
 </div>
 <script>

@@ -5,91 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Groundwork — Software Foundations for Builders</title>
   <meta name="description" content="Groundwork: an interactive 9-pillar software foundations map & AWS/Azure/Google Cloud Rosetta Stone — from variables, DNS/VPC, security, testing, and mobile to 185+ cloud & indie services." />
-  <style>
-    :root {
-      --background: #0b0d12;
-      --foreground: #f3f4f6;
-      --card: #13161f;
-      --card-foreground: #f3f4f6;
-      --popover: #181c27;
-      --popover-foreground: #f3f4f6;
-      --secondary: #1b202d;
-      --secondary-foreground: #e5e7eb;
-      --muted: #1b202d;
-      --muted-foreground: #9ca3af;
-      --border: rgba(255, 255, 255, 0.12);
-      --ring: #6366f1;
-      --primary: #3b82f6;
-      --primary-foreground: #ffffff;
-      --accent-surface: rgba(59, 130, 246, 0.11);
-      --code-background: #0f131c;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --info: #38bdf8;
-      --destructive: #ef4444;
-      --chart-1: #60a5fa;
-      --chart-2: #34d399;
-      --chart-3: #fbbf24;
-      --chart-4: #c084fc;
-      --chart-5: #fb7185;
-      --chart-6: #2dd4bf;
-      --radius: 10px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
-    @media (prefers-color-scheme: light) {
-      :root {
-        --background: #f8fafc;
-        --foreground: #0f172a;
-        --card: #ffffff;
-        --card-foreground: #0f172a;
-        --popover: #ffffff;
-        --popover-foreground: #0f172a;
-        --secondary: #f1f5f9;
-        --secondary-foreground: #1e293b;
-        --muted: #f1f5f9;
-        --muted-foreground: #64748b;
-        --border: rgba(15, 23, 42, 0.12);
-        --primary: #2563eb;
-        --primary-foreground: #ffffff;
-        --accent-surface: rgba(37, 99, 235, 0.08);
-        --code-background: #f1f5f9;
-        --chart-1: #2563eb;
-        --chart-2: #059669;
-        --chart-3: #d97706;
-        --chart-4: #9333ea;
-        --chart-5: #e11d48;
-        --chart-6: #0d9488;
-      }
-    }
-
-    body.web-shell {
-      background:
-        radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 60%),
-        radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--chart-6) 8%, transparent), transparent 40%),
-        var(--background);
-      min-height: 100%;
-      padding: 18px 16px 56px;
-    }
-
-    .web-container {
-      max-width: 900px;
-      margin: 0 auto;
-    }
-  </style>
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#05060b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Unbounded:wght@400;500;600&display=swap" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body class="web-shell">
-  <div class="web-container">
-    <main class="app">
+<body>
+  <div class="app">
+    <header class="masthead">
       <div class="top-bar" id="top-bar"></div>
-      <div class="buzzword-banner" id="buzzword-banner"></div>
-      <div id="main-content" style="display:flex;flex-direction:column;gap:12px;"></div>
-      <div id="dock-slot"></div>
-      <div class="meta-footer" id="meta-footer"></div>
-      <div id="cmdk-slot"></div>
-    </main>
+      <nav class="dock-slot" id="dock-slot" aria-label="Sections"></nav>
+    </header>
+    <div class="buzzword-banner" id="buzzword-banner"></div>
+    <main id="main-content"></main>
+    <footer class="meta-footer" id="meta-footer"></footer>
+    <div id="cmdk-slot"></div>
   </div>
 
   <script src="./data/curriculum.js"></script>

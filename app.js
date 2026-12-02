@@ -393,12 +393,13 @@
     const bar = document.getElementById('top-bar');
     bar.innerHTML = `
       <button class="brand-btn" id="brand-home" title="Return to Galaxy overview">
-        <span class="brand-orb"></span>
-        <span>Groundwork</span>
+        <span class="brand-orb" aria-hidden="true"></span>
+        <span class="brand-word">Groundwork</span>
       </button>
 
       <button class="cmdk-trigger" id="open-cmdk">
-        <span>Search Postgres, AWS, Azure, GCP…</span>
+        <svg class="cmdk-icon" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span class="cmdk-label">Search Postgres, AWS, Azure…</span>
         <span class="kbd">⌘K</span>
       </button>
 
@@ -441,13 +442,13 @@
     const dock = document.getElementById('dock-slot');
     dock.innerHTML = `
       <div class="dock-row">
-        <div class="dock" role="tablist">
-          <button class="dock-btn ${state.mode === 'atlas' ? 'active' : ''}" data-mode="atlas">✦ Map</button>
-          <button class="dock-btn ${state.mode === 'start' ? 'active' : ''}" data-mode="start">⚡ Start Tonight</button>
-          <button class="dock-btn ${state.mode === 'story' ? 'active' : ''}" data-mode="story">◎ Stories</button>
-          <button class="dock-btn ${state.mode === 'quiz' ? 'active' : ''}" data-mode="quiz">◈ Practice</button>
-          <button class="dock-btn ${state.mode === 'catalog' ? 'active' : ''}" data-mode="catalog">☁ Clouds &amp; Dir</button>
-          <button class="dock-btn ${state.mode === 'studio' ? 'active' : ''}" data-mode="studio" title="Add custom pillar, service, or buzzword">+</button>
+        <div class="dock" role="tablist" aria-label="Sections">
+          <button class="dock-btn ${state.mode === 'atlas' ? 'active' : ''}" data-mode="atlas" role="tab" aria-selected="${state.mode === 'atlas'}">Map</button>
+          <button class="dock-btn ${state.mode === 'start' ? 'active' : ''}" data-mode="start" role="tab" aria-selected="${state.mode === 'start'}">Start tonight</button>
+          <button class="dock-btn ${state.mode === 'story' ? 'active' : ''}" data-mode="story" role="tab" aria-selected="${state.mode === 'story'}">Stories</button>
+          <button class="dock-btn ${state.mode === 'quiz' ? 'active' : ''}" data-mode="quiz" role="tab" aria-selected="${state.mode === 'quiz'}">Practice</button>
+          <button class="dock-btn ${state.mode === 'catalog' ? 'active' : ''}" data-mode="catalog" role="tab" aria-selected="${state.mode === 'catalog'}">Clouds</button>
+          <button class="dock-btn dock-add ${state.mode === 'studio' ? 'active' : ''}" data-mode="studio" role="tab" aria-selected="${state.mode === 'studio'}" title="Add a pillar, service, or buzzword" aria-label="Add to the map">+</button>
         </div>
       </div>
     `;
@@ -465,7 +466,7 @@
     const targetNode = NODE_MAP.get(b.nodeId);
     elBanner.classList.add('open');
     elBanner.innerHTML = `
-      <div><strong>${esc(b.term)}:</strong> ${esc(b.meaning)} ${targetNode ? `<button class="btn" style="padding:2px 8px;font-size:10.5px;margin-left:6px;" id="buzz-jump-btn">Open ${esc(targetNode.title)} →</button>` : ''}</div>
+      <div><strong>${esc(b.term)}:</strong> ${esc(b.meaning)} ${targetNode ? `<button class="btn" style="padding:2px 8px;font-size:12px;margin-left:6px;" id="buzz-jump-btn">Open ${esc(targetNode.title)} →</button>` : ''}</div>
       <button class="close-mini" id="close-buzz" aria-label="Dismiss">&times;</button>
     `;
     document.getElementById('buzz-jump-btn')?.addEventListener('click', () => selectNode(b.nodeId, null, 'galaxy'));
@@ -573,7 +574,7 @@
         <span style="display:flex;align-items:center;gap:7px;font-weight:600;"><span class="dot" style="background:${it.color}"></span>${esc(it.label)}</span>
         <span class="cmdk-sub">${esc(it.sub)}</span>
       </button>`;
-    }).join('') : `<div style="padding:18px;text-align:center;color:var(--muted-foreground,#888);font-size:12px;">No matches — add it via the <strong>+</strong> button in the dock!</div>`;
+    }).join('') : `<div style="padding:18px;text-align:center;color:var(--muted-foreground,#888);font-size:13.5px;">No matches — add it via the <strong>+</strong> button in the dock!</div>`;
 
     slot.innerHTML = `
       <div class="cmdk-backdrop open" id="cmdk-bg">
@@ -602,7 +603,7 @@
           <span style="display:flex;align-items:center;gap:7px;font-weight:600;"><span class="dot" style="background:${it.color}"></span>${esc(it.label)}</span>
           <span class="cmdk-sub">${esc(it.sub)}</span>
         </button>`;
-      }).join('') : `<div style="padding:18px;text-align:center;color:var(--muted-foreground,#888);font-size:12px;">No matches.</div>`;
+      }).join('') : `<div style="padding:18px;text-align:center;color:var(--muted-foreground,#888);font-size:13.5px;">No matches.</div>`;
       wireCmdkItems(nextItems);
     });
     input?.addEventListener('keydown', (e) => {
@@ -688,7 +689,7 @@
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.style.width = '100%';
     svg.style.minWidth = '';
-    svg.style.height = '456px';
+    svg.style.height = '';
     svg.innerHTML = '';
 
     const defs = el('defs', {}, svg);
@@ -814,7 +815,7 @@
         [0, 1.3].forEach(delay => {
           const pulse = el('circle', { r: 2.9, filter: 'url(#orb-glow)' }, animG);
           pulse.style.fill = p.color;
-          const m = el('animateMotion', { dur: '2.6s', begin: `${delay}s`, repeatCount: 'indefinite' }, pulse);
+          const m = el('animateMotion', { dur: '2.6s', begin: `-${delay}s`, repeatCount: 'indefinite' }, pulse);
           el('mpath', { href: `#${rayId}` }, m);
         });
       }
@@ -1023,7 +1024,7 @@
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.style.width = '100%';
     svg.style.minWidth = '';
-    svg.style.height = '456px';
+    svg.style.height = '';
     svg.innerHTML = '';
 
     const defs = el('defs', {}, svg);
@@ -1056,7 +1057,7 @@
     [0, 1.25].forEach(delay => {
       const pulse = el('circle', { r: 3.2, filter: 'url(#p-glow)' }, animG);
       pulse.style.fill = color;
-      const am = el('animateMotion', { dur: '2.5s', begin: `${delay}s`, repeatCount: 'indefinite' }, pulse);
+      const am = el('animateMotion', { dur: '2.5s', begin: `-${delay}s`, repeatCount: 'indefinite' }, pulse);
       el('mpath', { href: `#${spineId}` }, am);
     });
 
@@ -1171,7 +1172,7 @@
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.style.width = '100%';
     svg.style.minWidth = '';
-    svg.style.height = '456px';
+    svg.style.height = '';
     svg.innerHTML = '';
 
     const defs = el('defs', {}, svg);
@@ -1223,7 +1224,7 @@
       if (i % 2 === 0) {
         const pulse = el('circle', { r: 2.4, filter: 'url(#s-glow)' }, animG);
         pulse.style.fill = color;
-        const am = el('animateMotion', { dur: `${2.2 + (i % 3) * 0.5}s`, begin: `${i * 0.35}s`, repeatCount: 'indefinite' }, pulse);
+        const am = el('animateMotion', { dur: `${2.2 + (i % 3) * 0.5}s`, begin: `-${i * 0.35}s`, repeatCount: 'indefinite' }, pulse);
         el('mpath', { href: `#${edgeId}` }, am);
       }
 
@@ -1355,11 +1356,19 @@
     });
   }
 
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   function renderActiveGraph(svg) {
+    svg.classList.toggle('is-grid', state.graphView === 'grid');
     if (state.graphView === 'grid') renderGridSvg(svg);
     else if (state.mode === 'story' || state.zoomLevel === 'galaxy') renderConstellationSvg(svg);
     else if (state.zoomLevel === 'pillar') renderPillarZoomSvg(svg);
     else renderServiceSolarSvg(svg);
+    if (reduceMotion?.matches) svg.pauseAnimations?.();
+    // On narrow screens the map scrolls sideways: start centred on "Your Idea"
+    const sc = svg.parentElement;
+    if (state.graphView !== 'grid' && sc && sc.scrollWidth > sc.clientWidth) {
+      sc.scrollLeft = (sc.scrollWidth - sc.clientWidth) / 2;
+    }
   }
 
   // ===== 5. HANDS-ON LIVE LABS =====
@@ -1437,8 +1446,8 @@
           <div class="sandbox-head">
             <span class="sandbox-title">Live Lab · Edge-Case Tester</span>
             <div class="lab-controls">
-              <label style="font-size:11px;">$<input id="lab-tot" class="lab-input" type="number" style="width:58px;margin-left:3px;" value="${esc(total)}" /></label>
-              <label style="font-size:11px;">People<input id="lab-ppl" class="lab-input" type="number" style="width:50px;margin-left:3px;" value="${esc(people)}" /></label>
+              <label style="font-size:12.5px;">$<input id="lab-tot" class="lab-input" type="number" style="width:58px;margin-left:3px;" value="${esc(total)}" /></label>
+              <label style="font-size:12.5px;">People<input id="lab-ppl" class="lab-input" type="number" style="width:50px;margin-left:3px;" value="${esc(people)}" /></label>
               <button class="demo-btn" id="lab-try-zero">Try 0</button>
               <button class="demo-btn" id="lab-try-4">Try 4</button>
             </div>
@@ -1466,7 +1475,7 @@
         <div class="sandbox-box">
           <div class="sandbox-head">
             <span class="sandbox-title">Live Lab · Drag API Latency (3 calls)</span>
-            <label style="font-size:11px;">Each call: <strong>${ms}ms</strong><input id="lab-lat" type="range" min="100" max="1000" step="50" value="${ms}" style="vertical-align:middle;margin-left:6px;" /></label>
+            <label style="font-size:12.5px;">Each call: <strong>${ms}ms</strong><input id="lab-lat" type="range" min="100" max="1000" step="50" value="${ms}" style="vertical-align:middle;margin-left:6px;" /></label>
           </div>
           <div style="display:flex;flex-direction:column;gap:7px;">
             <div class="lab-bar-row"><span style="min-width:124px;">Sequential:</span><span class="lab-bar-track"><span class="lab-bar-fill" style="width:${Math.min(100, Math.round(seq / 30))}%;background:var(--warning,#f59e0b);"></span></span><strong style="min-width:52px;text-align:right;">${seq}ms</strong></div>
@@ -1642,7 +1651,7 @@
         </div>
         <div class="pill-group">
           <span class="insight-lbl" style="margin-right:4px;">Vertical Ladder:</span>
-          ${ladder.map((step, i) => `${i > 0 ? '<span style="color:var(--muted-foreground);font-size:11px;">→</span>' : ''}<button class="pill ${step.id === node.id ? 'active' : ''}" data-jump="${step.id}"><span class="dot" style="background:${thread.color}"></span>${esc(step.title)}</button>`).join('')}
+          ${ladder.map((step, i) => `${i > 0 ? '<span style="color:var(--muted-foreground);font-size:12.5px;">→</span>' : ''}<button class="pill ${step.id === node.id ? 'active' : ''}" data-jump="${step.id}"><span class="dot" style="background:${thread.color}"></span>${esc(step.title)}</button>`).join('')}
         </div>
       `;
     } else if (isBigCloud && activeRosetta) {
@@ -1653,7 +1662,7 @@
             <span class="insight-lbl">Same Job Across All 4 Clouds · ${esc(activeRosetta.job)}</span>
             <div class="btn-row">
               ${activeCloudSvc?.url ? `<a class="link-chip" href="${esc(activeCloudSvc.url)}" target="_blank" rel="noopener noreferrer">Official ${esc(cloudInfo.label)} Docs ↗</a>` : ''}
-              <button class="btn" id="open-full-rosetta" style="padding:3px 9px;font-size:11px;">Full 40-Job Rosetta Stone →</button>
+              <button class="btn" id="open-full-rosetta" style="padding:3px 9px;font-size:12.5px;">Full 40-Job Rosetta Stone →</button>
             </div>
           </div>
           <div class="cloud-strip">
@@ -1663,8 +1672,8 @@
               const isAct = prov === state.cloudLens;
               return `<button class="cloud-eq-btn ${isAct ? 'active' : ''}" data-eq-lens="${prov}" data-eq-id="${activeRosetta.id}">
                 <span class="cloud-prov-tag ${prov}">${m.label}</span>
-                <strong style="font-size:12px;line-height:1.25;">${esc(pObj?.name || '—')}</strong>
-                <span style="font-size:10.5px;color:var(--muted-foreground);line-height:1.35;">${esc(pObj?.note || '')}</span>
+                <strong style="font-size:13.5px;line-height:1.25;">${esc(pObj?.name || '—')}</strong>
+                <span style="font-size:12px;color:var(--muted-foreground);line-height:1.35;">${esc(pObj?.note || '')}</span>
               </button>`;
             }).join('')}
           </div>
@@ -1714,7 +1723,7 @@
             <div class="seg-pill" title="Compare AWS, Azure, Google Cloud & Indie">
               ${['indie', 'aws', 'azure', 'gcp'].map(k => `<button class="${state.cloudLens === k ? 'active' : ''}" data-sheet-lens="${k}">${CLOUD_META[k].label}</button>`).join('')}
             </div>
-            <button class="btn" id="sheet-rosetta-btn" style="padding:3px 9px;font-size:10.8px;">☁ Rosetta</button>
+            <button class="btn" id="sheet-rosetta-btn" style="padding:3px 9px;font-size:12.5px;">☁ Rosetta</button>
           </div>
         ` : ''}
       </div>
@@ -1749,8 +1758,8 @@
           <button class="st-btn ${state.sheetTab === 'ai' ? 'active' : ''}" data-stab="ai">Direct AI & Ladder</button>
         </div>
         <div class="btn-row">
-          ${ladder[node.row - 1] ? `<button class="btn" style="padding:3.5px 9px;font-size:11px;" data-jump="${ladder[node.row - 1].id}">↑ ${esc(ladder[node.row - 1].title)}</button>` : ''}
-          ${ladder[node.row + 1] ? `<button class="btn primary" style="padding:3.5px 9px;font-size:11px;" data-jump="${ladder[node.row + 1].id}">↓ ${esc(ladder[node.row + 1].title)}</button>` : ''}
+          ${ladder[node.row - 1] ? `<button class="btn" style="padding:3.5px 9px;font-size:12.5px;" data-jump="${ladder[node.row - 1].id}">↑ ${esc(ladder[node.row - 1].title)}</button>` : ''}
+          ${ladder[node.row + 1] ? `<button class="btn primary" style="padding:3.5px 9px;font-size:12.5px;" data-jump="${ladder[node.row + 1].id}">↓ ${esc(ladder[node.row + 1].title)}</button>` : ''}
         </div>
       </div>
 
@@ -1836,7 +1845,7 @@
     if (state.startSub === 'day0') {
       body = `
         <div><h2 class="sheet-title">Day 0 — Never Written Code Before?</h2><p class="sheet-summary">The 4 physical basics nobody explains before dropping you into cloud jargon.</p></div>
-        <div class="grid-2">${DATA.dayZero.map(d => `<div class="mini-box"><strong>${esc(d.title)}</strong><div style="font-size:11.5px;color:var(--primary,#6366f1);font-weight:600;">${esc(d.analogy)}</div><p>${fmt(d.detail)}</p></div>`).join('')}</div>
+        <div class="grid-2">${DATA.dayZero.map(d => `<div class="mini-box"><strong>${esc(d.title)}</strong><div style="font-size:13px;color:var(--primary,#6366f1);font-weight:600;">${esc(d.analogy)}</div><p>${fmt(d.detail)}</p></div>`).join('')}</div>
       `;
     } else if (state.startSub === 'triage') {
       const sym = DATA.symptoms.find(s => s.id === state.symptomId) || DATA.symptoms[0];
@@ -2093,7 +2102,7 @@
     } else if (state.catalogSub === 'compare') {
       body = DATA.tieBreakers.map(tb => `
         <div class="tie-box">
-          <div class="svc-top"><strong>${esc(tb.title)}</strong><button class="btn" style="padding:2px 8px;font-size:10.5px;" data-open-tie="${tb.nodeId}">Open Solar System →</button></div>
+          <div class="svc-top"><strong>${esc(tb.title)}</strong><button class="btn" style="padding:2px 8px;font-size:12px;" data-open-tie="${tb.nodeId}">Open Solar System →</button></div>
           <table class="tie-table"><thead><tr><th>Pick</th><th>Best when</th><th>Skip if</th></tr></thead>
           <tbody>${tb.rows.map(r => `<tr><td><strong>${esc(r.pick)}</strong></td><td>${fmt(r.bestFor)}</td><td>${fmt(r.skipIf)}</td></tr>`).join('')}</tbody></table>
         </div>
@@ -2102,7 +2111,7 @@
       const buzz = DATA.buzzwords.filter(b => !q || `${b.term} ${b.meaning}`.toLowerCase().includes(q));
       body = `<div class="glossary-grid">${buzz.map(b => {
         const node = NODE_MAP.get(b.nodeId), color = node ? (THREAD_MAP.get(node.thread)?.color || 'var(--primary)') : 'var(--primary)';
-        return `<button class="gloss-card" data-gbuzz="${esc(b.term)}" data-gnode="${b.nodeId}"><div class="svc-top"><strong style="display:flex;align-items:center;gap:6px;"><span class="dot" style="background:${color}"></span>${esc(b.term)}</strong><span class="svc-cat">${node ? esc(node.title) : 'Map'}</span></div><span style="font-size:12px;color:var(--muted-foreground);">${esc(b.meaning)}</span></button>`;
+        return `<button class="gloss-card" data-gbuzz="${esc(b.term)}" data-gnode="${b.nodeId}"><div class="svc-top"><strong style="display:flex;align-items:center;gap:6px;"><span class="dot" style="background:${color}"></span>${esc(b.term)}</strong><span class="svc-cat">${node ? esc(node.title) : 'Map'}</span></div><span style="font-size:13.5px;color:var(--muted-foreground);">${esc(b.meaning)}</span></button>`;
       }).join('')}</div>`;
     } else {
       const list = DATA.services.filter(s => (state.catalogThread === 'all' || s.thread === state.catalogThread) && (!q || `${s.name} ${s.category} ${s.tag} ${s.summary} ${s.analogy || ''}`.toLowerCase().includes(q)));
@@ -2110,7 +2119,7 @@
         <div class="pill-group">${DATA.threads.map(t => `<button class="pill ${state.catalogThread === t.id ? 'active' : ''}" data-cat-thread="${t.id}">${t.id !== 'all' ? `<span class="dot" style="background:${t.color}"></span>` : ''}${t.id === 'all' ? 'All' : esc(t.name)}</button>`).join('')}</div>
         <div class="catalog-grid">${list.map(s => {
           const color = THREAD_MAP.get(s.thread)?.color || 'var(--primary)';
-          return `<div class="svc-card" data-open-svc="${s.id}" data-open-node="${s.nodeId}"><div class="svc-top"><strong style="display:flex;align-items:center;gap:6px;"><span class="dot" style="background:${color}"></span>${esc(s.name)}</strong><span class="svc-cat">${esc(s.category)}</span></div><span style="font-size:12px;color:var(--muted-foreground);">${fmt(state.lang === 'analogy' ? (s.analogy || s.summary) : s.summary)}</span><span style="font-size:11.3px;"><strong style="color:var(--success,#22c55e);">Use:</strong> ${fmt(s.when[0])}</span></div>`;
+          return `<div class="svc-card" data-open-svc="${s.id}" data-open-node="${s.nodeId}"><div class="svc-top"><strong style="display:flex;align-items:center;gap:6px;"><span class="dot" style="background:${color}"></span>${esc(s.name)}</strong><span class="svc-cat">${esc(s.category)}</span></div><span style="font-size:13.5px;color:var(--muted-foreground);">${fmt(state.lang === 'analogy' ? (s.analogy || s.summary) : s.summary)}</span><span style="font-size:13px;"><strong style="color:var(--success,#22c55e);">Use:</strong> ${fmt(s.when[0])}</span></div>`;
         }).join('')}</div>
       `;
     }
@@ -2170,7 +2179,7 @@
         <div class="field full"><button type="submit" class="btn primary">+ Add Buzzword</button></div>
       </form>`;
     } else {
-      body = `<div class="field full"><label>Custom JSON</label><textarea id="io-json" style="min-height:130px;font-family:var(--font-mono);font-size:11px;">${esc(JSON.stringify(customData, null, 2))}</textarea></div>
+      body = `<div class="field full"><label>Custom JSON</label><textarea id="io-json" style="min-height:130px;font-family:var(--font-mono);font-size:12.5px;">${esc(JSON.stringify(customData, null, 2))}</textarea></div>
         <div class="btn-row"><button class="btn primary" id="io-copy">Copy JSON</button><button class="btn" id="io-import">Import JSON</button><button class="btn danger" id="io-reset" style="margin-left:auto;">Reset Custom</button></div>`;
     }
 
