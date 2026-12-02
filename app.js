@@ -390,7 +390,7 @@
     const nav = document.getElementById('nav-bar');
     nav.innerHTML = `
       <div class="mode-tabs" role="tablist">
-        <button class="mode-tab ${state.mode === 'atlas' ? 'active' : ''}" data-mode="atlas">Atlas <span class="mode-count">${PILLARS.length}</span></button>
+        <button class="mode-tab ${state.mode === 'atlas' ? 'active' : ''}" data-mode="atlas">Map <span class="mode-count">${PILLARS.length}</span></button>
         <button class="mode-tab ${state.mode === 'start' ? 'active' : ''}" data-mode="start">Start Tonight</button>
         <button class="mode-tab ${state.mode === 'story' ? 'active' : ''}" data-mode="story">Stories <span class="mode-count">${DATA.stories.length}</span></button>
         <button class="mode-tab ${state.mode === 'quiz' ? 'active' : ''}" data-mode="quiz">Practice</button>
@@ -944,7 +944,7 @@
           <div class="graph-hint">${visiblePillars.length > 5 ? `Scroll ↔ for all ${visiblePillars.length} pillars` : `${visiblePillars.length} focused pillars`}</div>
         </div>
         <div class="graph-scroll">
-          <svg id="atlas-svg" role="img" aria-label="Extensible Full-Stack Developer Learning Atlas"></svg>
+          <svg id="atlas-svg" role="img" aria-label="Groundwork interactive software foundations map"></svg>
         </div>
       </div>
       <div class="card inspector" id="inspector"></div>
@@ -1102,7 +1102,7 @@
     box.querySelectorAll('[data-prog]').forEach(b => b.addEventListener('click', () => toggleProgress(node.id, b.dataset.prog)));
     document.getElementById('copy-link-btn')?.addEventListener('click', () => { syncHash(); copyText(window.location.href, 'Link copied!'); });
     document.getElementById('feedback-btn')?.addEventListener('click', () => {
-      copyText(`[Dev Atlas Feedback] Node: ${node.title} (${node.id})${activeSvc ? ` / ${activeSvc.name}` : ''} — Suggestion: `, 'Feedback template copied — paste into Slack or GitHub!');
+      copyText(`[Groundwork Feedback] Node: ${node.title} (${node.id})${activeSvc ? ` / ${activeSvc.name}` : ''} — Suggestion: `, 'Feedback template copied — paste into Slack or GitHub!');
     });
   }
 
@@ -1164,7 +1164,7 @@
           </div>
           <div class="mini-box ai">
             <div class="mini-h"><span class="dot" style="background:var(--primary,#6366f1)"></span>Your Calm First 15 Minutes</div>
-            <p>1. Open the <strong>Atlas</strong> in 🌱 <strong>Beginner Calm (Rows 1–2)</strong> mode and try the interactive Variable & Function labs.<br/>2. Switch to <strong>Blueprint My Idea</strong> and uncheck all boxes to get a $0 single-page creative site starter prompt.</p>
+            <p>1. Open the <strong>Map</strong> in 🌱 <strong>Beginner Calm (Rows 1–2)</strong> mode and try the interactive Variable & Function labs.<br/>2. Switch to <strong>Blueprint My Idea</strong> and uncheck all boxes to get a $0 single-page creative site starter prompt.</p>
           </div>
         </div>
       `;
@@ -1196,7 +1196,7 @@
           </div>
           <div class="btn-row">
             <button class="btn primary" id="copy-fix-btn">Copy Fix Prompt</button>
-            ${symNode ? `<button class="btn" data-jump-sym="${symNode.id}">Study ${esc(symNode.title)} on Atlas →</button>` : ''}
+            ${symNode ? `<button class="btn" data-jump-sym="${symNode.id}">Study ${esc(symNode.title)} on Map →</button>` : ''}
           </div>
         </div>
       `;
@@ -1216,7 +1216,7 @@
             <p class="ins-summary">Check what YOUR creative idea needs (or tap a preset below). We\'ll trim 59 services down to your minimal stack and generate custom AI guardrails.</p>
           </div>
           <div class="btn-row">
-            <button class="btn" id="highlight-bp-btn">Show on Atlas →</button>
+            <button class="btn" id="highlight-bp-btn">Show on Map →</button>
             <button class="btn primary" id="copy-bp-agents">Copy AGENTS.md</button>
           </div>
         </div>
@@ -1413,7 +1413,7 @@
         return essOk && noBad;
       }).length;
 
-      const reportMd = `# Dev Atlas Mastery Report\n- Concepts Mastered ("Got it"): ${gotNodes.length}/${DATA.nodes.length}${gotNodes.length ? ` (${gotNodes.map(n => n.title).join(', ')})` : ''}\n- Flagged to Revisit: ${revNodes.length}${revNodes.length ? ` (${revNodes.map(n => n.title).join(', ')})` : ''}\n- Decision Quiz Score: ${qCorrect}/${qAnswered} answered (${DATA.quizzes.length} total)\n- Stack Critique Challenges Passed: ${cPassed}/${DATA.stackChallenges.length}`;
+      const reportMd = `# Groundwork Mastery Report\n- Concepts Mastered ("Got it"): ${gotNodes.length}/${DATA.nodes.length}${gotNodes.length ? ` (${gotNodes.map(n => n.title).join(', ')})` : ''}\n- Flagged to Revisit: ${revNodes.length}${revNodes.length ? ` (${revNodes.map(n => n.title).join(', ')})` : ''}\n- Decision Quiz Score: ${qCorrect}/${qAnswered} answered (${DATA.quizzes.length} total)\n- Stack Critique Challenges Passed: ${cPassed}/${DATA.stackChallenges.length}`;
 
       main.innerHTML = `
         <div class="card quiz-wrap">
@@ -1480,7 +1480,7 @@
 
         ${answered && relNode ? `
           <div class="strip-row" style="padding-top:6px;border-top:1px solid var(--border,rgba(128,128,128,0.16));">
-            <span class="strip-label">Explore on Atlas</span>
+            <span class="strip-label">Explore on Map</span>
             <button class="btn" data-jump-atlas="${relNode.id}">Open ${esc(relNode.title)} →</button>
           </div>
         ` : ''}
@@ -1534,7 +1534,7 @@
           <div class="story-top">
             <div>
               <h2 class="ins-title">Plain-English Buzzword Glossary (${buzz.length} terms)</h2>
-              <p class="ins-summary">Click any card to jump straight to where it lives on the Atlas.</p>
+              <p class="ins-summary">Click any card to jump straight to where it lives on the Map.</p>
             </div>
             <button class="btn" id="gloss-add-btn">+ Add Buzzword</button>
           </div>
@@ -1546,7 +1546,7 @@
                 <button class="gloss-card" data-gbuzz="${esc(b.term)}" data-gnode="${b.nodeId}">
                   <div class="svc-card-top">
                     <span class="svc-card-name" style="display:flex;align-items:center;gap:6px;"><span class="dot" style="background:${color}"></span>${esc(b.term)}</span>
-                    <span class="svc-card-cat">${node ? esc(node.title) : 'Atlas'}</span>
+                    <span class="svc-card-cat">${node ? esc(node.title) : 'Map'}</span>
                   </div>
                   <p class="svc-card-desc">${esc(b.meaning)}</p>
                 </button>
@@ -1624,7 +1624,7 @@
             <div class="field"><label>Why it matters</label><input name="why" placeholder="Core trade-off or benefit" /></div>
             <div class="field"><label>Directing AI with this</label><input name="aiTip" placeholder="Best instruction for AI agents" /></div>
           </div>
-          <div class="btn-row"><button type="submit" class="btn primary">+ Add Service to Atlas</button></div>
+          <div class="btn-row"><button type="submit" class="btn primary">+ Add Service to Map</button></div>
         </form>
       `;
     } else if (state.studioTab === 'pillar') {

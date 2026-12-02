@@ -1,6 +1,6 @@
-# Dev Atlas — Full-Stack Developer Learning Atlas
+# Groundwork — Software Foundations for Builders
 
-**Live site:** https://shelomo.github.io/dev-atlas/
+**Live site:** https://shelomo.github.io/groundwork/
 
 An interactive, zero-backend learning map built for students, designers, and aspiring developers in the age of AI—connecting foundational programming concepts (`Variable`, `Types`, `Function`, `Async/Await`, `Security`, `Testing`, `Mobile UI`, `Errors & Logs`) all the way up to 59+ real-world services and architectural decisions.
 

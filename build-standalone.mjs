@@ -12,7 +12,7 @@ const standalone = `<!DOCTYPE html>
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Full-Stack Developer Learning Atlas</title>
+<title>Groundwork — Software Foundations for Builders</title>
 <style>
 ${css}
 </style>

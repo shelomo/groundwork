@@ -1,4 +1,4 @@
-// Extensible curriculum data for the Full-Stack Developer Learning Atlas (v2026.3).
+// Extensible curriculum data for Groundwork — Software Foundations for Builders (v2026.4).
 // Incorporates student-tested upgrades: Day-0 Launchpad, Starter Stack Recipes + copyable AGENTS.md,
 // Symptom Triage, Side-by-Side Service Tie-Breakers, real Mobile realities, OOP->SQL demo,
 // Localhost->Live URL story, and 34 plain-English Buzzwords.

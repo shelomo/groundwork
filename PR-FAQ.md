@@ -1,4 +1,4 @@
-# Working Backwards PR/FAQ — Dev Atlas (Student Edition)
+# Working Backwards PR/FAQ — Groundwork (Student Edition)
 
 ---
 
@@ -6,27 +6,27 @@
 
 **FOR IMMEDIATE RELEASE**
 
-### Dev Atlas Launches Free Visual Learning Map That Helps Students Go From First Idea to Real Software Architecture in the Age of AI
+### Groundwork Launches Free Visual Learning Map That Helps Students Go From First Idea to Real Software Architecture in the Age of AI
 
-*Instead of months of disconnected syntax drills—or fragile "vibe-coded" apps that break the moment real users show up—Dev Atlas teaches students the handful of timeless mental models behind every modern app, from a single variable to cloud databases, security, mobile, and AI.*
+*Instead of months of disconnected syntax drills—or fragile "vibe-coded" apps that break the moment real users show up—Groundwork teaches students the handful of timeless mental models behind every modern app, from a single variable to cloud databases, security, mobile, and AI.*
 
-**SEATTLE — December 2026** — Today, we are launching **Dev Atlas**, a free, open, interactive learning tool built for students, designers, and aspiring builders learning software development in the age of AI. Dev Atlas replaces textbook walls of jargon with a zoomable visual map that connects basic programming concepts directly to the real-world services and architectural decisions needed to ship creative projects safely.
+**SEATTLE — December 2026** — Today, we are launching **Groundwork**, a free, open, interactive learning tool built for students, designers, and aspiring builders learning software development in the age of AI. Groundwork replaces textbook walls of jargon with a zoomable visual map that connects basic programming concepts directly to the real-world services and architectural decisions needed to ship creative projects safely.
 
 For decades, software education forced learners down one of two frustrating paths. Traditional courses spent months drilling isolated syntax and toy algorithms before students ever built something they cared about—killing passion and curiosity early. Today's AI coding assistants swung to the opposite extreme: students can prompt a working prototype in ten minutes, only to watch user data vanish on a refresh, private records leak to the wrong user, or slow AI features time out because they never learned what sits underneath the code.
 
-**Dev Atlas closes the missing middle: foundational judgment and architectural taste.** Rather than treating "intro to coding" and "cloud architecture" as separate worlds, Dev Atlas reveals that modern software is just a handful of universal ideas repeating at bigger scales—a variable in memory becomes UI state, which becomes a cache and a database; a single function becomes an API route, a serverless handler, and an AI tool.
+**Groundwork closes the missing middle: foundational judgment and architectural taste.** Rather than treating "intro to coding" and "cloud architecture" as separate worlds, Groundwork reveals that modern software is just a handful of universal ideas repeating at bigger scales—a variable in memory becomes UI state, which becomes a cache and a database; a single function becomes an API route, a serverless handler, and an AI tool.
 
-> "In a world where AI can write boilerplate in seconds, memorizing syntax is no longer the bottleneck—creative vision and architectural judgment are," said the Dev Atlas team. "Students don't need to memorize 500 API flags before building something exciting. They need to know *what exists*, *when to reach for it*, *what breaks if they skip it*, and *how to direct AI like a real engineer*."
+> "In a world where AI can write boilerplate in seconds, memorizing syntax is no longer the bottleneck—creative vision and architectural judgment are," said the Groundwork team. "Students don't need to memorize 500 API flags before building something exciting. They need to know *what exists*, *when to reach for it*, *what breaks if they skip it*, and *how to direct AI like a real engineer*."
 
-**How Students Use Dev Atlas**
+**How Students Use Groundwork**
 1. **Pick a starting point—not a textbook:** Complete beginners start in a calm, jargon-free Analogy view with a 5-minute Day-0 guide (*editor, terminal, `localhost`, Git save points*)—hiding complex cloud tools until they are ready.
 2. **Trace how real apps actually work:** Interactive stories animate real everyday moments across the map—*tapping "Like" on a post*, *sending an AI prompt*, *uploading a video*, or *shipping a mobile app to TestFlight*—showing how every piece fits together.
 3. **Compare tools without choice paralysis:** Side-by-side tie-breakers cut through 59+ modern services across Data, Files & Search, Compute & AI, Async & Comms, Security, Testing, Mobile & UI, and Ops—highlighting when to *skip* over-engineered tools like Kubernetes or Kafka.
 4. **Go from map to building tonight:** Students choose an opinionated Starter Stack (or diagnose a broken AI prototype via Symptom Triage) and copy a ready-to-use `AGENTS.md` guardrail file straight into their AI coding editor.
 
-> "In class I learned loops and classes, and with AI I built a prototype in an hour—until my friend logged in and saw my private notes," said a college sophomore testing Dev Atlas. "Ten minutes on the AuthN vs. AuthZ map and Symptom Triage showed me *why* it broke, what Postgres RLS actually does, and gave me the exact guardrails to paste into my editor so my project finally felt real."
+> "In class I learned loops and classes, and with AI I built a prototype in an hour—until my friend logged in and saw my private notes," said a college sophomore testing Groundwork. "Ten minutes on the AuthN vs. AuthZ map and Symptom Triage showed me *why* it broke, what Postgres RLS actually does, and gave me the exact guardrails to paste into my editor so my project finally felt real."
 
-Dev Atlas is available immediately for free on the web with no account required, and its open curriculum lets educators, clubs, and students add new technology pillars, tools, and analogies anytime.
+Groundwork is available immediately for free on the web with no account required, and its open curriculum lets educators, clubs, and students add new technology pillars, tools, and analogies anytime.
 
 ---
 
@@ -34,7 +34,7 @@ Dev Atlas is available immediately for free on the web with no account required,
 
 ### Student FAQs
 
-**Q: Do I need to know how to code before using Dev Atlas?**
+**Q: Do I need to know how to code before using Groundwork?**
 No. Starting in `Analogy` mode with the Day-0 primer assumes zero prior coding experience—translating concepts like variables, APIs, and security into everyday analogies (sticky notes, restaurant order counters, passports vs. room keycards).
 
 **Q: Why should I learn fundamentals if AI writes my code?**
